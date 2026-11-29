@@ -1,0 +1,75 @@
+import unittest
+
+from entorno import GRAMATICA_ACCIONES, SALAS, SpaceshipEnv, generar_espacio_acciones
+from entorno.eventos import (
+    DESCRIPCIONES_ENTRADA,
+    DESCRIPCIONES_OBSERVACION,
+    generar_texto_observacion,
+)
+from entorno.estructura_nave import CONEXIONES
+
+
+class AventuraTextoTests(unittest.TestCase):
+    def test_todas_las_salas_tienen_descripcion_breve_y_detallada(self):
+        self.assertEqual(set(SALAS), set(DESCRIPCIONES_ENTRADA))
+        self.assertEqual(set(SALAS), set(DESCRIPCIONES_OBSERVACION))
+
+        env = SpaceshipEnv(seed=1)
+        for sala in SALAS:
+            with self.subTest(sala=sala):
+                state = env.initial_state()._replace(sala=sala)
+                observation = generar_texto_observacion(state)
+                self.assertTrue(observation.startswith(DESCRIPCIONES_OBSERVACION[sala]))
+
+    def test_al_entrar_a_cualquier_sala_conectada_se_muestra_su_descripcion(self):
+        env = SpaceshipEnv(seed=1)
+
+        for sala, salidas in CONEXIONES.items():
+            for direccion, (destino, _) in salidas.items():
+                with self.subTest(origen=sala, destino=destino, direccion=direccion):
+                    state = env.initial_state()._replace(
+                        sala=sala,
+                        puerta_nav_forzada=True,
+                        puerta_desbloqueada=destino,
+                    )
+                    transitions = env.get_transitions(state, f"ir {direccion}")
+                    next_state = transitions[0][1]
+                    message = transitions[0][4]
+
+                    self.assertEqual(destino, next_state.sala)
+                    self.assertIn(DESCRIPCIONES_ENTRADA[destino], message)
+
+    def test_todas_las_acciones_generadas_son_validas_en_la_gramatica(self):
+        env = SpaceshipEnv(seed=1)
+
+        for action in generar_espacio_acciones():
+            with self.subTest(action=action):
+                self.assertIn(action, env.actions)
+                _, _, error = env.parse_action(action)
+                self.assertIsNone(error)
+
+        self.assertIn("acostarse", GRAMATICA_ACCIONES)
+
+    def test_tomar_cuchillo(self):
+        env = SpaceshipEnv(seed=1)
+        env.reset()
+        env.step("ir oeste")
+
+        state, _, _, message = env.step("tomar cuchillo")
+        self.assertTrue(state.tiene_cuchillo)
+        self.assertIn("Recoges", message)
+
+        _, _, _, observation = env.step("observar")
+        self.assertIn("Cuchillo de cocina", observation)
+
+    def test_acostarse_en_cama(self):
+        env = SpaceshipEnv(seed=1)
+        env.reset()
+        env.step("ir este")
+
+        _, _, _, message = env.step("acostarse en cama")
+        self.assertIn("Te acuestas en una cama", message)
+
+
+if __name__ == "__main__":
+    unittest.main()

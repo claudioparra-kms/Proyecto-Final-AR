@@ -7,13 +7,14 @@ from entorno.estructura_nave import (
     generar_espacio_acciones,
     obtener_puerta_averiada_adyacente,
 )
-from entorno.eventos import generar_texto_observacion
+from entorno.eventos import generar_texto_entrada, generar_texto_observacion
 
 
 class GameState(NamedTuple):
     sala: str
     tiene_kit: bool
     tiene_datapad: bool
+    tiene_cuchillo: bool
     datapad_usado: bool
     puerta_nav_forzada: bool
     puerta_reparada: Optional[str]
@@ -43,6 +44,7 @@ class SpaceshipEnv:
             sala="inicio",
             tiene_kit=False,
             tiene_datapad=False,
+            tiene_cuchillo=False,
             datapad_usado=False,
             puerta_nav_forzada=False,
             puerta_reparada=None,
@@ -58,7 +60,10 @@ class SpaceshipEnv:
 
     def reset(self) -> GameState:
         self.state = self.initial_state()
-        self.last_message = "Despiertas en la sala de inicio de la nave averiada. Un alien acecha en las sombras."
+        self.last_message = (
+            "Despiertas en la sala de inicio de la nave averiada. Un alien acecha en las sombras. "
+            f"{generar_texto_entrada(self.state.sala)}"
+        )
         return self.state
 
     def parse_action(self, raw_action: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
@@ -73,7 +78,10 @@ class SpaceshipEnv:
 
         partes = limpio.split()
         verbo = partes[0]
-        arg = partes[1] if len(partes) > 1 else None
+        if verbo == "acostarse" and partes[1:] == ["en", "cama"]:
+            arg = "cama"
+        else:
+            arg = partes[1] if len(partes) > 1 else None
 
         if verbo not in GRAMATICA_ACCIONES:
             verbos_validos = ", ".join(GRAMATICA_ACCIONES.keys())
@@ -203,7 +211,8 @@ class SpaceshipEnv:
 
             if puede_pasar:
                 st_mov = st._replace(sala=destino, turnos_sala=1)
-                return [self._evaluar_acecho_alien(st_mov, recompensa, f"Avanzas hacia {destino}.")]
+                mensaje = f"Avanzas hacia {destino}. {generar_texto_entrada(destino)}"
+                return [self._evaluar_acecho_alien(st_mov, recompensa, mensaje)]
             return [self._evaluar_acecho_alien(st, recompensa, f"La puerta hacia {destino} está bloqueada o averiada.")]
 
         if verbo == "forzar" and arg == "puerta":
@@ -267,9 +276,17 @@ class SpaceshipEnv:
                 return [self._evaluar_acecho_alien(st_reg, recompensa, "Tomas el kit de regeneración.")]
 
             if state.sala == "cocina":
-                return [self._evaluar_acecho_alien(st, recompensa, "Intentas tomar un cuchillo, pero notas que necesitarás un arma más apropiada.")]
+                return [self._evaluar_acecho_alien(st, recompensa, "En la cocina hay un cuchillo de chef. Usa 'tomar cuchillo' para recogerlo.")]
 
             return [self._evaluar_acecho_alien(st, recompensa, "No hay ningún objeto útil que recoger aquí.")]
+
+        if verbo == "tomar" and arg == "cuchillo":
+            if state.sala == "cocina" and not state.tiene_cuchillo:
+                st_cuchillo = st._replace(tiene_cuchillo=True)
+                return [self._evaluar_acecho_alien(st_cuchillo, recompensa, "Recoges el cuchillo de chef.")]
+            if state.sala == "cocina":
+                return [self._evaluar_acecho_alien(st, recompensa, "Ya recogiste el cuchillo de chef.")]
+            return [self._evaluar_acecho_alien(st, recompensa, "No hay ningún cuchillo que recoger aquí.")]
 
         if verbo == "usar" and arg == "capsula":
             if state.sala == "emergencia":
@@ -283,9 +300,11 @@ class SpaceshipEnv:
                 return [(1.0, st_acecho, recompensa, False, "Aguardas en silencio con el rifle listo... ¡El alien entra en la armería!")]
             return [self._evaluar_acecho_alien(st, recompensa, "Esperas unos instantes en silencio...")]
 
-        if verbo == "interactuar" and arg == "sala":
+        if (verbo == "acostarse" and arg == "cama") or (verbo == "interactuar" and arg == "sala"):
             if state.sala == "dormitorio":
                 return [self._evaluar_acecho_alien(st, recompensa, "Te acuestas en una cama: los asientos de las cápsulas son mucho más cómodos.")]
+            if verbo == "acostarse":
+                return [self._evaluar_acecho_alien(st, recompensa, "No hay una cama donde puedas acostarte aquí.")]
             if state.sala == "entretencion" and not state.viendo_pelicula:
                 st_cine = st._replace(viendo_pelicula=True, alien_presente=True)
                 return [(

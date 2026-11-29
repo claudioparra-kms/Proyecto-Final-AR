@@ -74,11 +74,12 @@ GRAMATICA_ACCIONES: Dict[str, Tuple[Tuple[str, ...], Optional[str]]] = {
     "forzar": (("puerta",), "¿Forzar qué?."),
     "reparar": (("puerta",), "¿Reparar qué?."),
     "desbloquear": (("puerta",), "¿Desbloquear qué?."),
-    "tomar": (("objeto",), "¿Tomar qué? Especifica qué deseas recoger."),
+    "tomar": (("objeto", "cuchillo"), "¿Tomar qué? Especifica qué deseas recoger."),
     "usar": (("capsula",), "¿Usar qué? Especifica el dispositivo."),
     "esperar": ((), None),
     "disparar": (("rifle",), "¿Disparar a qué?."),
     "interactuar": (("sala",), "¿Interactuar con qué?."),
+    "acostarse": (("cama",), "¿Acostarte dónde? Especifica la cama."),
     "ver": (("accion", "terror", "drama"), "¿Qué género? Puede ser accion, terror o drama."),
 }
 

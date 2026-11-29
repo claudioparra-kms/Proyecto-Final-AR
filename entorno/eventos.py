@@ -4,11 +4,11 @@ DESCRIPCIONES_OBSERVACION = {
         "la cocina al oeste, el dormitorio al este, y los pasillos principales al norte y al sur."
     ),
     "cocina": (
-        "La cocina se encuentra en desorden. Alguien ha devorado las despensas, el refrigedador y a los cocineros también., "
+        "La cocina se encuentra en desorden. Alguien ha devorado las despensas, el refrigerador y a los cocineros también. "
         "Varios utensilios están esparcidos por el suelo, incluido un gran cuchillo de chef."
     ),
     "dormitorio": (
-        "Puedes ver varias literas a los costados de la habitación. A simple vista no existe nada de utilidad., "
+        "Puedes ver varias literas a los costados de la habitación. A simple vista no existe nada de utilidad. "
         "Las camas no se ven particularmente cómodas."
     ),
     "pasillo_sur": (
@@ -50,6 +50,27 @@ DESCRIPCIONES_OBSERVACION = {
     ),
 }
 
+
+DESCRIPCIONES_ENTRADA = {
+    "inicio": "Un módulo central conecta con la cocina, el dormitorio y los pasillos de la nave.",
+    "cocina": "La cocina está revuelta y hay utensilios esparcidos por el suelo.",
+    "dormitorio": "El dormitorio tiene varias literas a los costados.",
+    "pasillo_sur": "Un pasillo estrecho se extiende entre el módulo central y la sala de emergencia.",
+    "emergencia": "Llegas a la bahía de evacuación; una cápsula de escape está lista.",
+    "pasillo_central": "Llegas a una intersección con puertas averiadas hacia la armería y entretención.",
+    "armeria": "La armería está desordenada y una vitrina reforzada destaca al fondo.",
+    "entretencion": "La sala de entretención tiene sillones, juegos y una pantalla holográfica.",
+    "pasillo_norte": "Este sector conecta con enfermería, ingeniería y la compuerta de navegación.",
+    "enfermeria": "La enfermería está llena de camillas y vitrinas médicas.",
+    "ingenieria": "El taller de ingeniería está lleno de herramientas y repuestos.",
+    "navegacion": "Llegas al puesto de mando principal de la nave.",
+}
+
+
+def generar_texto_entrada(sala: str) -> str:
+    return DESCRIPCIONES_ENTRADA.get(sala, "Entras a una sala desconocida.")
+
+
 def generar_texto_observacion(state) -> str:
     base = DESCRIPCIONES_OBSERVACION.get(state.sala, "Sala desconocida.")
     detalles = []
@@ -63,6 +84,8 @@ def generar_texto_observacion(state) -> str:
     elif state.sala == "enfermeria" and state.objeto_especial == "KIT_REGENERACION":
         detalles.append("La vitrina está abierta; llevas el kit de regeneración.")
 
+    if state.sala == "cocina" and state.tiene_cuchillo:
+        detalles.append("Ya recogiste el cuchillo de chef.")
     if state.puerta_reparada:
         detalles.append(f"[Estado puerta: circuito reparado hacia {state.puerta_reparada}]")
     if state.puerta_desbloqueada:
@@ -78,6 +101,8 @@ def generar_texto_observacion(state) -> str:
         inventario.append(f"Datapad maestro ({uso})")
     if state.objeto_especial:
         inventario.append(state.objeto_especial)
+    if state.tiene_cuchillo:
+        inventario.append("Cuchillo de cocina")
 
     inv_str = ", ".join(inventario) if inventario else "Vacío"
     extra = " ".join(detalles)

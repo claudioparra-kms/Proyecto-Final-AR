@@ -1,5 +1,3 @@
-# env/__init__.py
-
 from entorno.estructura_nave import (
     SALAS,
     CONEXIONES,
