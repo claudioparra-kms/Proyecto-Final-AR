@@ -1,3 +1,18 @@
+DESCRIPCIONES_ENTRADA = {
+    "inicio": "Un módulo central conecta con la cocina, el dormitorio y los pasillos de la nave.",
+    "cocina": "La cocina está revuelta y hay utensilios esparcidos por el suelo.",
+    "dormitorio": "El dormitorio tiene varias literas a los costados.",
+    "pasillo_sur": "Un pasillo estrecho se extiende entre el módulo central y la sala de emergencia.",
+    "emergencia": "Llegas a la bahía de evacuación; una cápsula de escape está lista.",
+    "pasillo_central": "Llegas a una intersección con puertas averiadas hacia la armería y entretención.",
+    "armeria": "La armería está desordenada y una vitrina reforzada destaca al fondo.",
+    "entretencion": "La sala de entretención tiene sillones, juegos y una pantalla holográfica.",
+    "pasillo_norte": "Este sector conecta con enfermería, ingeniería y la compuerta de navegación.",
+    "enfermeria": "La enfermería está llena de camillas y vitrinas médicas.",
+    "ingenieria": "El taller de ingeniería está lleno de herramientas y repuestos.",
+    "navegacion": "Llegas al puesto de mando principal de la nave.",
+}
+
 DESCRIPCIONES_OBSERVACION = {
     "inicio": (
         "Te encuentras en el módulo central de la nave. Hay salidas abiertas hacia los cuatro puntos cardinales: "
@@ -49,23 +64,6 @@ DESCRIPCIONES_OBSERVACION = {
         "El taller está lleno de herramientas y repuestos. Sobre la mesa de trabajo destaca un kit de reparación."
     ),
 }
-
-
-DESCRIPCIONES_ENTRADA = {
-    "inicio": "Un módulo central conecta con la cocina, el dormitorio y los pasillos de la nave.",
-    "cocina": "La cocina está revuelta y hay utensilios esparcidos por el suelo.",
-    "dormitorio": "El dormitorio tiene varias literas a los costados.",
-    "pasillo_sur": "Un pasillo estrecho se extiende entre el módulo central y la sala de emergencia.",
-    "emergencia": "Llegas a la bahía de evacuación; una cápsula de escape está lista.",
-    "pasillo_central": "Llegas a una intersección con puertas averiadas hacia la armería y entretención.",
-    "armeria": "La armería está desordenada y una vitrina reforzada destaca al fondo.",
-    "entretencion": "La sala de entretención tiene sillones, juegos y una pantalla holográfica.",
-    "pasillo_norte": "Este sector conecta con enfermería, ingeniería y la compuerta de navegación.",
-    "enfermeria": "La enfermería está llena de camillas y vitrinas médicas.",
-    "ingenieria": "El taller de ingeniería está lleno de herramientas y repuestos.",
-    "navegacion": "Llegas al puesto de mando principal de la nave.",
-}
-
 
 def generar_texto_entrada(sala: str) -> str:
     return DESCRIPCIONES_ENTRADA.get(sala, "Entras a una sala desconocida.")
