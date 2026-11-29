@@ -78,7 +78,7 @@ GRAMATICA_ACCIONES: Dict[str, Tuple[Tuple[str, ...], Optional[str]]] = {
         ("objeto", "cuchillo", "kit_reparacion", "datapad_maestro", "rifle_atomico", "kit_regeneracion"),
         "¿Tomar qué? Especifica el objeto.",
     ),
-    "usar": (("capsula", "pantalla", "cuchillo"), "¿Usar qué? Especifica capsula, pantalla o cuchillo."),
+    "usar": (("capsula", "pantalla", "cuchillo"), "¿Usar qué?."),
     "esperar": ((), None),
     "disparar": (("alien",), "¿Disparar a qué?."),
     "acostarse": (("cama",), "¿Acostarte dónde?."),

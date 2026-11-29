@@ -1,3 +1,5 @@
+# agentes/dynamic_programming.py
+
 import time
 from collections import deque
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -5,6 +7,11 @@ from agentes.base import AgenteBase
 
 
 class AgenteProgramacionDinamica(AgenteBase):
+    """
+    Agente Model-Based que resuelve el MDP exacto mediante Programación Dinámica
+    (Value Iteration o Policy Iteration) sin librerías externas.
+    """
+
     def __init__(
         self,
         env: Any,
@@ -20,11 +27,16 @@ class AgenteProgramacionDinamica(AgenteBase):
             raise ValueError("Método debe ser 'value_iteration' o 'policy_iteration'.")
         self.metodo = metodo
 
+        # Tabla de valores de estado V(s) y tabla acción-valor Q(s, a)
         self.V: Dict[Any, float] = {}
         self.Q: Dict[Any, Dict[str, float]] = {}
         self.modelo_mdp: Dict[Any, Dict[str, List[Tuple]]] = {}
 
     def _construir_modelo_alcanzable(self) -> None:
+        """
+        Explora mediante BFS todos los estados alcanzables desde el estado inicial
+        usando env.get_transitions(s, a) para construir P(s', r | s, a).
+        """
         inicio = self.env.initial_state()
         visitados: Set[Any] = {inicio}
         cola = deque([inicio])
@@ -48,6 +60,7 @@ class AgenteProgramacionDinamica(AgenteBase):
                         cola.append(siguiente_estado)
 
     def _valor_accion(self, estado: Any, accion: str) -> float:
+        """Calcula Q(s, a) = sum_{s', r} P(s', r | s, a) * [r + gamma * V(s')]."""
         total = 0.0
         for transicion in self.modelo_mdp[estado][accion]:
             prob, sig_estado, recompensa, es_terminal = transicion[:4]
@@ -56,6 +69,7 @@ class AgenteProgramacionDinamica(AgenteBase):
         return total
 
     def _extraer_politica_optima(self) -> None:
+        """Deriva pi*(s) = argmax_a Q(s, a) y guarda los valores Q(s, a) finales."""
         self.politica.clear()
         self.Q.clear()
 
@@ -77,6 +91,7 @@ class AgenteProgramacionDinamica(AgenteBase):
             self.politica[estado] = mejor_accion
 
     def _ejecutar_value_iteration(self) -> Tuple[int, List[float]]:
+        """Ejecuta Iteración de Valores hasta que max_s |V_k+1(s) - V_k(s)| < theta."""
         self.V = {estado: 0.0 for estado in self.modelo_mdp}
         historial_delta: List[float] = []
         iteraciones = 0
@@ -104,6 +119,7 @@ class AgenteProgramacionDinamica(AgenteBase):
         return iteraciones, historial_delta
 
     def _ejecutar_policy_iteration(self) -> Tuple[int, List[float]]:
+        """Ejecuta Iteración de Políticas (Evaluación + Mejora) hasta estabilidad."""
         self.V = {estado: 0.0 for estado in self.modelo_mdp}
         self.politica = {
             estado: self.acciones[0]
@@ -115,6 +131,7 @@ class AgenteProgramacionDinamica(AgenteBase):
 
         while True:
             iteraciones += 1
+            max_delta_evaluacion = 0.0
             # 1. Evaluación de política actual
             while True:
                 delta = 0.0
@@ -123,9 +140,10 @@ class AgenteProgramacionDinamica(AgenteBase):
                     accion_actual = self.politica[estado]
                     self.V[estado] = self._valor_accion(estado, accion_actual)
                     delta = max(delta, abs(v_anterior - self.V[estado]))
+                max_delta_evaluacion = max(max_delta_evaluacion, delta)
                 if delta < self.theta:
-                    historial_delta.append(delta)
                     break
+            historial_delta.append(max(max_delta_evaluacion, 1e-12))
 
             # 2. Mejora de política
             politica_estable = True
@@ -145,6 +163,7 @@ class AgenteProgramacionDinamica(AgenteBase):
         return iteraciones, historial_delta
 
     def entrenar(self) -> Dict[str, Any]:
+        """Construye el espacio de estados alcanzables y resuelve el MDP."""
         t_inicio = time.perf_counter()
         self._construir_modelo_alcanzable()
         t_modelo = time.perf_counter() - t_inicio

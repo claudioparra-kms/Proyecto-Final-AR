@@ -16,6 +16,7 @@ class AgenteMonteCarlo(AgenteBase):
         valor_inicial_q: float = 0.0,
         max_pasos_episodio: int = 60,
         seed: Optional[int] = None,
+        
     ):
         gamma_efectivo = gamma if gamma is not None else getattr(config, "GAMMA", 0.95)
         super().__init__(acciones=env.actions, gamma=gamma_efectivo, seed=seed)
@@ -24,6 +25,7 @@ class AgenteMonteCarlo(AgenteBase):
         self.epsilon_min = epsilon_min
         self.epsilon_decay = epsilon_decay
         self.epsilon = epsilon_inicial
+        self.alpha: Optional[float] = 0.05
         self.valor_inicial_q = valor_inicial_q
         self.max_pasos_episodio = max_pasos_episodio
 
