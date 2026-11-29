@@ -4,10 +4,10 @@ DESCRIPCIONES_ENTRADA = {
     "dormitorio": "El dormitorio tiene varias literas a los costados.",
     "pasillo_sur": "Un pasillo estrecho se extiende entre el módulo central y la sala de emergencia.",
     "emergencia": "Llegas a la bahía de evacuación; una cápsula de escape está lista.",
-    "pasillo_central": "Llegas a una intersección con puertas averiadas hacia la armería y entretención.",
-    "armeria": "La armería está desordenada y una vitrina reforzada destaca al fondo.",
+    "pasillo_central": "Llegas a una intersección con puertas averiadas hacia la armería y la sela de entretención.",
+    "armeria": "La armería está desordenada y una vitrina reforzada destaca en el fondo.",
     "entretencion": "La sala de entretención tiene sillones, juegos y una pantalla holográfica.",
-    "pasillo_norte": "Este sector conecta con enfermería, ingeniería y la compuerta de navegación.",
+    "pasillo_norte": "Este sector conecta con enfermería, ingeniería y la sala de navegación.",
     "enfermeria": "La enfermería está llena de camillas y vitrinas médicas.",
     "ingenieria": "El taller de ingeniería está lleno de herramientas y repuestos.",
     "navegacion": "Llegas al puesto de mando principal de la nave.",
@@ -24,7 +24,7 @@ DESCRIPCIONES_OBSERVACION = {
     ),
     "dormitorio": (
         "Puedes ver varias literas a los costados de la habitación. A simple vista no existe nada de utilidad. "
-        "Las camas no se ven particularmente cómodas."
+        "Las camas no se ven particularmente cómodas, pero un descanso no te haría mal."
     ),
     "pasillo_sur": (
         "Un pasillo estrecho con luces parpadeantes. Al sur está la compuerta hacia "
@@ -44,7 +44,7 @@ DESCRIPCIONES_OBSERVACION = {
     ),
     "entretencion": (
         "Una sala con sillones, juegos de mesa, consolas y una pantalla holográfica."
-        ""
+        "Sientes que este no es el momento para ver una película."
     ),
     "pasillo_norte": (
         "Sector superior de la nave. Al norte la puerta hacia Navegación está atascada. "
@@ -57,7 +57,7 @@ DESCRIPCIONES_OBSERVACION = {
     ),
     "navegacion": (
         "Estás en la estación de mando principal. No sabes cómo utilizar ninguna de las consolas."
-        "Le pedirías ayuda al capitán, pero lo han depacitado."
+        "Le pedirías ayuda al capitán, pero lo han decapitado."
         "Al lado de el se encuentra su datapad, con algunos rasguños pero funcional."
     ),
     "ingenieria": (

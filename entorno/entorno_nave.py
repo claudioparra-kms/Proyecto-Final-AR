@@ -75,6 +75,15 @@ class SpaceshipEnv:
         verbo = partes[0]
         if verbo == "acostarse" and partes[1:] == ["en", "cama"]:
             arg = "cama"
+        elif verbo in ("forzar", "reparar", "desbloquear"):
+            if len(partes) < 2:
+                arg = None
+            elif partes[1] == "puerta":
+                arg = " ".join(partes[2:]) if len(partes) > 2 else None
+            else:
+                arg = " ".join(partes[1:])
+        elif verbo == "tomar":
+            arg = " ".join(partes[1:]) if len(partes) > 1 else None
         else:
             arg = partes[1] if len(partes) > 1 else None
 
@@ -83,6 +92,30 @@ class SpaceshipEnv:
             return None, None, f"Comando '{verbo}' no reconocido. Acciones disponibles: {verbos_validos}."
 
         args_permitidos, msg_incompleto = GRAMATICA_ACCIONES[verbo]
+
+        if verbo in ("forzar", "reparar", "desbloquear"):
+            if len(partes) > 1 and partes[1] != "puerta":
+                return verbo, arg, f"Usa la sintaxis '{verbo} puerta (sala)'."
+            if arg is not None:
+                arg = arg.strip().replace(" ", "_")
+
+        if verbo == "tomar" and arg is not None:
+            aliases = {
+                "objeto": "objeto",
+                "cuchillo": "cuchillo",
+                "cuchillo de chef": "cuchillo",
+                "cuchillo de cocina": "cuchillo",
+                "kit": "kit_reparacion",
+                "kit reparacion": "kit_reparacion",
+                "kit de reparacion": "kit_reparacion",
+                "datapad": "datapad_maestro",
+                "datapad maestro": "datapad_maestro",
+                "rifle": "rifle_atomico",
+                "rifle atomico": "rifle_atomico",
+                "kit regeneracion": "kit_regeneracion",
+                "kit de regeneracion": "kit_regeneracion",
+            }
+            arg = aliases.get(arg, arg)
 
         # Caso 1: Verbo que requiere argumento pero el jugador lo omitió (ej. "ir", "ver", "tomar")
         if args_permitidos and arg is None:
@@ -169,7 +202,7 @@ class SpaceshipEnv:
                         st_win,
                         config.RECOMPENSA_VICTORIA,
                         True,
-                        "Disparar el rifle y el alien es desintegrado. Has sobrevivido, por ahora.",
+                        "Disparas el rifle y el alien es desintegrado. Has sobrevivido, por ahora.",
                     ),
                     (
                         round(1.0 - config.PROB_DISPARAR_RIFLE, 4),
@@ -186,7 +219,7 @@ class SpaceshipEnv:
                 st_muerte,
                 config.RECOMPENSA_MUERTE,
                 True,
-                "No lograste defenderte a tiempo y el alien acaba contigo.",
+                "Has tomado malas decisiones. De un momento a otro, el alien acaba contigto.",
             )]
 
         # 2. Procesamiento normal de acciones válidas
@@ -215,8 +248,8 @@ class SpaceshipEnv:
                 return [self._evaluar_acecho_alien(st_mov, recompensa, mensaje)]
             return [self._evaluar_acecho_alien(st, recompensa, f"La puerta hacia {destino} está bloqueada o averiada.")]
 
-        if verbo == "forzar" and arg == "puerta":
-            if state.sala == "pasillo_norte" and not state.puerta_nav_forzada:
+        if verbo == "forzar":
+            if state.sala == "pasillo_norte" and arg == "navegacion" and not state.puerta_nav_forzada:
                 st_exito = st._replace(puerta_nav_forzada=True)
                 st_fallo = st
 
@@ -233,15 +266,19 @@ class SpaceshipEnv:
                 ]
             return [self._evaluar_acecho_alien(st, recompensa, "Aquí no hay ninguna puerta que puedas forzar.")]
 
-        if verbo == "reparar" and arg == "puerta":
-            objetivo = obtener_puerta_averiada_adyacente(state.sala)
+        if verbo == "reparar":
+            objetivo = arg if arg in (
+                destino for _, (destino, tipo) in CONEXIONES[state.sala].items() if tipo == "AVERIADA"
+            ) else None
             if objetivo and state.tiene_kit and state.puerta_reparada is None:
                 st_rep = st._replace(puerta_reparada=objetivo)
                 return [self._evaluar_acecho_alien(st_rep, recompensa, f"Reparas el panel de la puerta hacia {objetivo}.")]
             return [self._evaluar_acecho_alien(st, recompensa, "No puedes reparar ninguna puerta aquí.")]
 
-        if verbo == "desbloquear" and arg == "puerta":
-            objetivo = obtener_puerta_averiada_adyacente(state.sala)
+        if verbo == "desbloquear":
+            objetivo = arg if arg in (
+                destino for _, (destino, tipo) in CONEXIONES[state.sala].items() if tipo == "AVERIADA"
+            ) else None
             if (
                 objetivo
                 and state.puerta_reparada == objetivo
@@ -258,32 +295,32 @@ class SpaceshipEnv:
                 ]
             return [self._evaluar_acecho_alien(st, recompensa, "No es posible desbloquearla.")]
 
-        if verbo == "tomar" and arg == "objeto":
-            if state.sala == "ingenieria" and not state.tiene_kit:
+        if verbo == "tomar":
+            if arg in ("objeto", "kit_reparacion") and state.sala == "ingenieria" and not state.tiene_kit:
                 st_kit = st._replace(tiene_kit=True)
                 return [self._evaluar_acecho_alien(st_kit, recompensa + config.RECOMPENSA_ITEM_CLAVE, "Recoges el kit de reparación.")]
 
-            if state.sala == "navegacion" and not state.tiene_datapad:
+            if arg in ("objeto", "datapad_maestro") and state.sala == "navegacion" and not state.tiene_datapad:
                 st_dp = st._replace(tiene_datapad=True)
                 return [self._evaluar_acecho_alien(st_dp, recompensa + config.RECOMPENSA_ITEM_CLAVE, "Recoges el datapad maestro.")]
 
-            if state.sala == "armeria" and state.objeto_especial is None:
+            if arg in ("objeto", "rifle_atomico") and state.sala == "armeria" and state.objeto_especial is None:
                 st_rifle = st._replace(objeto_especial="RIFLE_ATOMICO")
                 return [self._evaluar_acecho_alien(st_rifle, recompensa + config.RECOMPENSA_RIFLE, "Tomas el rifle atómico.")]
 
-            if state.sala == "enfermeria" and state.objeto_especial is None:
+            if arg in ("objeto", "kit_regeneracion") and state.sala == "enfermeria" and state.objeto_especial is None:
                 st_reg = st._replace(objeto_especial="KIT_REGENERACION")
                 return [self._evaluar_acecho_alien(st_reg, recompensa, "Tomas el kit de regeneración.")]
 
-            return [self._evaluar_acecho_alien(st, recompensa, "No hay ningún objeto útil que recoger aquí.")]
+            if arg in ("objeto", "cuchillo"):
+                if state.sala == "cocina" and not state.tiene_cuchillo:
+                    st_cuchillo = st._replace(tiene_cuchillo=True)
+                    return [self._evaluar_acecho_alien(st_cuchillo, recompensa, "Recoges el cuchillo de chef. Sientes que necesitas algo con más poder de fuego.")]
+                if state.sala == "cocina":
+                    return [self._evaluar_acecho_alien(st, recompensa, "Ya recogiste el cuchillo de chef.")]
+                return [self._evaluar_acecho_alien(st, recompensa, "No hay ningún cuchillo que recoger aquí.")]
 
-        if verbo == "tomar" and arg == "cuchillo":
-            if state.sala == "cocina" and not state.tiene_cuchillo:
-                st_cuchillo = st._replace(tiene_cuchillo=True)
-                return [self._evaluar_acecho_alien(st_cuchillo, recompensa, "Recoges el cuchillo de chef.")]
-            if state.sala == "cocina":
-                return [self._evaluar_acecho_alien(st, recompensa, "Ya recogiste el cuchillo de chef.")]
-            return [self._evaluar_acecho_alien(st, recompensa, "No hay ningún cuchillo que recoger aquí.")]
+            return [self._evaluar_acecho_alien(st, recompensa, "No hay ningún objeto útil que recoger aquí.")]
 
         if verbo == "usar" and arg == "capsula":
             if state.sala == "emergencia":
@@ -299,7 +336,7 @@ class SpaceshipEnv:
 
         if (verbo == "acostarse" and arg == "cama") or (verbo == "interactuar" and arg == "sala"):
             if state.sala == "dormitorio":
-                return [self._evaluar_acecho_alien(st, recompensa, "Te acuestas en una de las camas inferiores."
+                return [self._evaluar_acecho_alien(st, recompensa, "Te acuestas en una cama, una de las camas inferiores."
                                                    "Arriba puedes ver una nota dejada por uno de los miembros de la tripulación:"
                                                    "vaya mrd, no tiene sentdo q las cpsulas d scape tengn mjores adientos")]
             if verbo == "acostarse":

@@ -71,16 +71,18 @@ DIRECCIONES_DISPONIBLES = tuple(
 GRAMATICA_ACCIONES: Dict[str, Tuple[Tuple[str, ...], Optional[str]]] = {
     "ir": (DIRECCIONES_DISPONIBLES, "¿Ir adónde? Especifica una dirección (norte, sur, este, oeste)."),
     "observar": ((), None),
-    "forzar": (("puerta",), "¿Forzar qué?."),
-    "reparar": (("puerta",), "¿Reparar qué?."),
-    "desbloquear": (("puerta",), "¿Desbloquear qué?."),
-    "tomar": (("objeto", "cuchillo"), "¿Tomar qué? Especifica qué deseas recoger."),
+    "forzar": (SALAS, "¿Forzar qué puerta? Usa: forzar puerta (sala)."),
+    "reparar": (SALAS, "¿Reparar qué puerta? Usa: reparar puerta (sala)."),
+    "desbloquear": (SALAS, "¿Desbloquear qué puerta? Usa: desbloquear puerta (sala)."),
+    "tomar": (
+        ("objeto", "cuchillo", "kit_reparacion", "datapad_maestro", "rifle_atomico", "kit_regeneracion"),
+        "¿Tomar qué? Especifica el objeto.",
+    ),
     "usar": (("capsula",), "¿Usar qué? Especifica el dispositivo."),
     "esperar": ((), None),
-    "disparar": (("rifle",), "¿Disparar a qué?."),
-    "interactuar": (("sala",), "¿Interactuar con qué?."),
-    "acostarse": (("cama",), "¿Acostarte dónde? Especifica la cama."),
-    "ver": (("accion", "terror", "drama"), "¿Qué género? Puede ser accion, terror o drama."),
+    "disparar": (("alien",), "¿Disparar a qué?."),
+    "acostarse": (("cama",), "¿Acostarte dónde?."),
+    "elegir": (("accion", "terror", "drama"), "¿Qué género? Puede ser accion, terror o drama."),
 }
 
 
@@ -89,6 +91,9 @@ def generar_espacio_acciones() -> Tuple[str, ...]:
     for verbo, (argumentos, _) in GRAMATICA_ACCIONES.items():
         if not argumentos:
             acciones.append(verbo)
+        elif verbo in ("forzar", "reparar", "desbloquear"):
+            for sala in argumentos:
+                acciones.append(f"{verbo}_puerta_{sala}")
         else:
             for arg in argumentos:
                 acciones.append(f"{verbo}_{arg}")

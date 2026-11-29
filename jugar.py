@@ -18,7 +18,7 @@ def jugar_manual() -> None:
     state = env.reset()
 
     print("=" * 65)
-    print("        ESCAPE DE LA NAVE AVERIADA (MODO INTERACTIVO)")
+    print("        ESCAPE DE LA NAVE (MODO INTERACTIVO)")
     print("=" * 65)
     print(env.last_message)
     print("Escribe 'ayuda' para ver los comandos o 'observar' para inspeccionar.\n")

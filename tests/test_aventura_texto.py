@@ -62,6 +62,27 @@ class AventuraTextoTests(unittest.TestCase):
         _, _, _, observation = env.step("observar")
         self.assertIn("Cuchillo de cocina", observation)
 
+    def test_comandos_de_puerta_son_especificos(self):
+        env = SpaceshipEnv(seed=1)
+
+        for action in (
+            "forzar puerta navegacion",
+            "reparar puerta emergencia",
+            "desbloquear puerta armeria",
+        ):
+            with self.subTest(action=action):
+                verbo, _, error = env.parse_action(action)
+                self.assertIsNotNone(verbo)
+                self.assertIsNone(error)
+
+    def test_tomar_objeto_especifico(self):
+        env = SpaceshipEnv(seed=1)
+        env.reset()
+        env.step("ir oeste")
+
+        _, _, _, message = env.step("tomar cuchillo")
+        self.assertIn("cuchillo", message.lower())
+
     def test_acostarse_en_cama(self):
         env = SpaceshipEnv(seed=1)
         env.reset()
