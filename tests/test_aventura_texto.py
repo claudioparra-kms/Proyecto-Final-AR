@@ -83,6 +83,30 @@ class AventuraTextoTests(unittest.TestCase):
         _, _, _, message = env.step("tomar cuchillo")
         self.assertIn("cuchillo", message.lower())
 
+    def test_usar_pantalla_en_entretencion(self):
+        env = SpaceshipEnv(seed=1)
+        env.state = env.initial_state()._replace(sala="entretencion")
+
+        state, _, _, message = env.step("usar pantalla")
+        self.assertEqual(state.sala, "entretencion")
+        self.assertTrue(state.viendo_pelicula)
+        self.assertTrue(state.alien_presente)
+        self.assertIn("pantalla", message.lower())
+
+    def test_usar_cuchillo_con_alien(self):
+        env = SpaceshipEnv(seed=1)
+        state = env.initial_state()._replace(
+            tiene_cuchillo=True,
+            alien_presente=True,
+        )
+        env.state = state
+
+        state, _, done, message = env.step("usar cuchillo")
+        self.assertTrue(done)
+        self.assertEqual(state.resultado, "MUERTE")
+        self.assertFalse(state.tiene_cuchillo)
+        self.assertIn("se rompe", message.lower())
+
     def test_acostarse_en_cama(self):
         env = SpaceshipEnv(seed=1)
         env.reset()

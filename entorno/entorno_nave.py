@@ -172,7 +172,7 @@ class SpaceshipEnv:
         # 1. Resolución cuando el alien ya está presente en la sala
         if state.alien_presente:
             if state.sala == "entretencion" and state.viendo_pelicula:
-                if verbo == "ver" and arg in ("accion", "terror", "drama"):
+                if verbo in ("ver", "elegir") and arg in ("accion", "terror", "drama"):
                     st_muerte = self._marcar_terminal(state._replace(turnos_globales=t_global), "MUERTE")
                     return [(
                         1.0,
@@ -190,6 +190,21 @@ class SpaceshipEnv:
                         config.RECOMPENSA_MUERTE,
                         True,
                         f"{msg} El alien se aburrió de esperarte y te destripa.",
+                    )]
+
+            if verbo == "usar" and arg == "cuchillo":
+                if state.tiene_cuchillo:
+                    st_base = state._replace(
+                        turnos_globales=t_global,
+                        tiene_cuchillo=False,
+                    )
+                    st_muerte = self._marcar_terminal(st_base, "MUERTE")
+                    return [(
+                        1.0,
+                        st_muerte,
+                        config.RECOMPENSA_MUERTE,
+                        True,
+                        "Intentas usar el cuchillo contra el alien, pero este se rompe instantáneamente. Ya sabes lo que ocurre después.",
                     )]
 
             if verbo == "disparar" and arg == "rifle" and state.objeto_especial == "RIFLE_ATOMICO":
@@ -322,11 +337,30 @@ class SpaceshipEnv:
 
             return [self._evaluar_acecho_alien(st, recompensa, "No hay ningún objeto útil que recoger aquí.")]
 
-        if verbo == "usar" and arg == "capsula":
-            if state.sala == "emergencia":
-                st_win = self._marcar_terminal(st, "VICTORIA_ESCAPE")
-                return [(1.0, st_win, config.RECOMPENSA_VICTORIA, True, "Entras a la cápsula y escapas existosamente de la nave.")]
-            return [self._evaluar_acecho_alien(st, recompensa, "Aquí no hay cápsulas de escape.")]
+        if verbo == "usar":
+            if arg == "capsula":
+                if state.sala == "emergencia":
+                    st_win = self._marcar_terminal(st, "VICTORIA_ESCAPE")
+                    return [(1.0, st_win, config.RECOMPENSA_VICTORIA, True, "Entras a la cápsula y escapas existosamente de la nave.")]
+                return [self._evaluar_acecho_alien(st, recompensa, "Aquí no hay cápsulas de escape.")]
+
+            if arg == "pantalla":
+                if state.sala == "entretencion" and not state.viendo_pelicula:
+                    st_pantalla = st._replace(viendo_pelicula=True, alien_presente=True)
+                    return [(
+                        1.0,
+                        st_pantalla,
+                        recompensa,
+                        False,
+                        "Te sientas a ver una película. A la mitad de esta algo se sienta al lado tuyo. No te atreves a girar tu cabeza."
+                        "Al final, aparece la opción de elegir el género de la siguiente película: horror, acción o drama.",
+                    )]
+                return [self._evaluar_acecho_alien(st, recompensa, "Aquí no hay ninguna pantalla que puedas usar.")]
+
+            if arg == "cuchillo":
+                if state.tiene_cuchillo:
+                    return [self._evaluar_acecho_alien(st, recompensa, "Empuñas el cuchillo y atacas al aire. Por algún motivo.")]
+                return [self._evaluar_acecho_alien(st, recompensa, "No tienes ningún cuchillo que usar.")]
 
         if verbo == "esperar":
             if state.sala == "armeria" and state.objeto_especial == "RIFLE_ATOMICO":
@@ -341,17 +375,7 @@ class SpaceshipEnv:
                                                    "vaya mrd, no tiene sentdo q las cpsulas d scape tengn mjores adientos")]
             if verbo == "acostarse":
                 return [self._evaluar_acecho_alien(st, recompensa, "No hay ninguna cama aquí.")]
-            if state.sala == "entretencion" and not state.viendo_pelicula:
-                st_cine = st._replace(viendo_pelicula=True, alien_presente=True)
-                return [(
-                    1.0,
-                    st_cine,
-                    recompensa,
-                    False,
-                    "Te sientas a ver una película. A la mitad de esta algo se sienta al lado tuyo. No te atreves a girar tu cabeza."
-                    "Al final, aparece la opción de elegir el género de la siguiente película: horror, acción o drama.",
-                )]
-            return [self._evaluar_acecho_alien(st, recompensa, "No hay nada especial con lo que interactuar aquí.")]
+            
 
         if verbo == "ver":
             return [self._evaluar_acecho_alien(st, recompensa, "No estás en la sala de entrenención.")]
