@@ -15,7 +15,6 @@ from agentes import AgenteProgramacionDinamica, AgenteMonteCarlo
 
 EPISODIOS_EVAL = 500
 
-# Un color por modelo, reutilizado en los 4 gráficos
 COLORES = {
     "DP Value Iteration": "#d62728",
     "DP Policy Iteration": "#e377c2",
@@ -40,7 +39,6 @@ def evaluar_politica(
     max_pasos: int = 60,
     seed_base: int = 1000,
 ) -> Dict[str, Any]:
-    """Evalúa la política determinista extraída (argmax_a Q(s, a)) desde el inicio."""
     retornos: List[float] = []
     pasos_lista: List[int] = []
     desenlaces = {
@@ -129,15 +127,10 @@ def generar_graficas(
     os.makedirs(carpeta_salida, exist_ok=True)
     v_optimo = stats_vi["valor_estado_inicial"]
 
-    # Colores consistentes en los 4 gráficos (mismo modelo = mismo color)
     c_vi, c_pi = COLORES["DP Value Iteration"], COLORES["DP Policy Iteration"]
     c_fv_d, c_ev_d = COLORES["MC First-Visit (e-decay)"], COLORES["MC Every-Visit (e-decay)"]
     c_fv_s, c_ev_s = COLORES["MC First-Visit (e-soft)"], COLORES["MC Every-Visit (e-soft)"]
 
-    # --- GRÁFICO 1: Convergencia de DP vs TIEMPO de cómputo ---
-    # Métrica común para VI y PI: error respecto al óptimo exacto V*.
-    # (Las "iteraciones" no son comparables: una iteración de PI contiene
-    # decenas de barridos de evaluación.) Cada punto es un barrido completo.
     theta = getattr(config, "THETA", 1e-6)
     piso_log = 1e-13  # error exacto 0 no se puede dibujar en escala log
     t_vi, e_vi = stats_vi["traza_tiempo"], stats_vi["traza_error"]
@@ -165,7 +158,6 @@ def generar_graficas(
     fig.savefig(os.path.join(carpeta_salida, "1_convergencia_dp.png"), dpi=150)
     plt.close(fig)
 
-    # --- GRÁFICO 2: Comparación First-Visit vs Every-Visit (ε-decay vs ε-soft fija) ---
     q_fv_d = stats_mc_fv_decay["historial_q_inicial"]
     q_ev_d = stats_mc_ev_decay["historial_q_inicial"]
     q_fv_s = stats_mc_fv_soft["historial_q_inicial"]
@@ -175,7 +167,6 @@ def generar_graficas(
     ventana = max(1, n_ep // 60)
 
     def media_movil(serie: List[float]) -> List[float]:
-        # Suma acumulada: O(n) en vez de O(n * ventana)
         acum = [0.0]
         for x in serie:
             acum.append(acum[-1] + x)
@@ -193,8 +184,6 @@ def generar_graficas(
     ax1.plot(episodios, q_ev_s, color=c_ev_s, linestyle=":", label="MC Every-Visit (ε-soft fija, ε=0.1)", linewidth=1.8)
     ax1.axhline(v_optimo, color=c_vi, linestyle="-.", label=f"DP Óptimo Exacto: V*(s0) = {v_optimo:.2f}", linewidth=1.8)
 
-    # Los primeros episodios (Q inicial = 0, aún sin visitas) aplastan el eje Y:
-    # se omiten del rango visible para que se aprecie la convergencia real.
     n_skip = max(1, n_ep // 200)
     y_min = min(min(q[n_skip:]) for q in (q_fv_d, q_ev_d, q_fv_s, q_ev_s))
     margen = 0.06 * (v_optimo - y_min)
@@ -221,13 +210,11 @@ def generar_graficas(
     fig.savefig(os.path.join(carpeta_salida, "2_convergencia_mc_vs_dp.png"), dpi=150, bbox_inches="tight")
     plt.close(fig)
 
-    # --- GRÁFICO 3: Tiempo de Cómputo (desglosado) y Cobertura del Espacio de Estados ---
     nombres = [r["Algoritmo"] for r in resultados_modelos]
     etiquetas = [n.replace(" (", "\n(") for n in nombres]
     colores = [COLORES[n] for n in nombres]
     todas_stats = [stats_vi, stats_pi, stats_mc_fv_decay, stats_mc_ev_decay,
                    stats_mc_fv_soft, stats_mc_ev_soft]
-    # DP: construcción del modelo + convergencia; MC: solo entrenamiento
     t_modelo = [st.get("tiempo_construccion_modelo_s", 0.0) for st in todas_stats]
     t_resto = [st["tiempo_total_s"] - tm for st, tm in zip(todas_stats, t_modelo)]
     coberturas = [r["Cobertura_Estados_Pct"] for r in resultados_modelos]
@@ -269,7 +256,6 @@ def generar_graficas(
     fig.savefig(os.path.join(carpeta_salida, "3_eficiencia_tiempo_cobertura.png"), dpi=150)
     plt.close(fig)
 
-    # --- GRÁFICO 4: Desenlaces y retorno en Evaluación Greedy ---
     escape = [r["Ruta_Escape_Pct"] for r in resultados_modelos]
     alien = [r["Ruta_Matar_Alien_Pct"] for r in resultados_modelos]
     muerte = [r["Tasa_Muerte_Pct"] for r in resultados_modelos]
@@ -328,15 +314,12 @@ def ejecutar_experimento(num_episodios_mc: int = 60000, seed: int = 42) -> None:
     ruta_csv = os.path.join(carpeta_resultados, "tabla_comparativa.csv")
     carpeta_graficas = os.path.join(carpeta_resultados, "graficas")
 
-    # 0. V* exacto de referencia (θ muy estricto): solo sirve para graficar el
-    #    error vs tiempo de VI y PI; su tiempo no entra en la tabla comparativa.
     agente_ref = AgenteProgramacionDinamica(
         ClaseEntorno(seed=seed), gamma=gamma, theta=1e-12, metodo="value_iteration", seed=seed
     )
     agente_ref.entrenar()
     v_star = dict(agente_ref.V)
 
-    # 1. Programación Dinámica
     agente_vi = AgenteProgramacionDinamica(
         ClaseEntorno(seed=seed), gamma=gamma, theta=theta, metodo="value_iteration",
         seed=seed, v_referencia=v_star,
@@ -350,7 +333,6 @@ def ejecutar_experimento(num_episodios_mc: int = 60000, seed: int = 42) -> None:
     )
     stats_pi = agente_pi.entrenar()
 
-    # 2. Monte Carlo estándar con decaimiento de epsilon (First-Visit y Every-Visit)
     agente_mc_fv_decay = AgenteMonteCarlo(
         ClaseEntorno(seed=seed + 10),
         gamma=gamma,
@@ -375,7 +357,6 @@ def ejecutar_experimento(num_episodios_mc: int = 60000, seed: int = 42) -> None:
     )
     stats_mc_ev_decay = agente_mc_ev_decay.entrenar(num_episodios=num_episodios_mc)
 
-    # 3. Monte Carlo On-Policy con política epsilon-soft fija (epsilon = 0.1)
     agente_mc_fv_soft = AgenteMonteCarlo(
         ClaseEntorno(seed=seed + 30),
         gamma=gamma,
@@ -396,7 +377,6 @@ def ejecutar_experimento(num_episodios_mc: int = 60000, seed: int = 42) -> None:
     )
     stats_mc_ev_soft = agente_mc_ev_soft.entrenar(num_episodios=num_episodios_mc)
 
-    # 4. Evaluación Greedy de los 6 modelos
     modelos = [
         ("DP Value Iteration", "Model-Based Exacto", stats_vi, evaluar_politica(ClaseEntorno, agente_vi)),
         ("DP Policy Iteration", "Model-Based Exacto", stats_pi, evaluar_politica(ClaseEntorno, agente_pi)),
