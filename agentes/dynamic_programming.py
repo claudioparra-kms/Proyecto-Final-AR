@@ -72,7 +72,6 @@ class AgenteProgramacionDinamica(AgenteBase):
         return total
 
     def _extraer_politica_optima(self) -> None:
-        """Deriva pi*(s) = argmax_a Q(s, a) y guarda los valores Q(s, a) finales."""
         self.politica.clear()
         self.Q.clear()
 
@@ -139,7 +138,6 @@ class AgenteProgramacionDinamica(AgenteBase):
             iteraciones += 1
             v_antes_iteracion = self.V.copy()
 
-            # 1. Evaluación de política actual hasta delta < theta
             while True:
                 t_barrido = time.perf_counter()
                 delta_eval = 0.0
@@ -153,13 +151,11 @@ class AgenteProgramacionDinamica(AgenteBase):
                 if delta_eval < self.theta:
                     break
 
-            # Registrar cambio máximo global de V(s) en la iteración externa k
             delta_global = max(
                 abs(self.V[s] - v_antes_iteracion[s]) for s in self.V
             )
             historial_delta.append(delta_global)
 
-            # 2. Mejora de política
             t_mejora = time.perf_counter()
             politica_estable = True
             for estado in self.politica:

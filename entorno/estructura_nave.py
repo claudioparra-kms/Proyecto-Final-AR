@@ -15,7 +15,6 @@ SALAS = (
     "navegacion",
 )
 
-# Conexiones: sala -> {direccion: (sala_destino, tipo_puerta)}
 CONEXIONES: Dict[str, Dict[str, Tuple[str, str]]] = {
     "inicio": {
         "norte": ("pasillo_central", "ABIERTA"),

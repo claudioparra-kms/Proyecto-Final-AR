@@ -29,8 +29,6 @@ class AgenteMonteCarlo(AgenteBase):
         self.metodo = metodo
         self.politica_suave_fija = politica_suave_fija
 
-        # Si politica_suave_fija=True, usa epsilon constante
-        # Si politica_suave_fija=False, aplica decaimiento gradual desde epsilon_inicial hasta epsilon_min
         self.epsilon_constante = epsilon
         self.epsilon_inicial = epsilon_inicial
         self.epsilon_min = epsilon_min

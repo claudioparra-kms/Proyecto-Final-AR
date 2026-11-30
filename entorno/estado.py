@@ -4,10 +4,6 @@ from entorno.entorno_nave import SpaceshipEnv, GameState, Transition
 
 
 def construir_espacio_estados(env: SpaceshipEnv) -> Dict[GameState, Dict[str, List[Transition]]]:
-    """
-    Explora mediante BFS todos los estados alcanzables desde el estado inicial
-    y retorna el modelo MDP completo: model[estado][accion] -> List[Transition].
-    """
     inicio = env.initial_state()
     visitados: Set[GameState] = {inicio}
     cola = deque([inicio])

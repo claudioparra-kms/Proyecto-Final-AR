@@ -34,7 +34,6 @@ Transition = Tuple[float, GameState, float, bool, str]
 class SpaceshipEnv:
     def __init__(self, seed: Optional[int] = None):
         self.rng = random.Random(seed)
-        # El espacio de acciones del agente RL se construye dinámicamente (sin hardcodeo)
         self.actions: Tuple[str, ...] = generar_espacio_acciones()
         self.state: GameState = self.initial_state()
         self.last_message: str = ""
@@ -117,16 +116,13 @@ class SpaceshipEnv:
             }
             arg = aliases.get(arg, arg)
 
-        # Caso 1: Verbo que requiere argumento pero el jugador lo omitió (ej. "ir", "ver", "tomar")
         if args_permitidos and arg is None:
             return verbo, None, msg_incompleto
 
-        # Caso 2: Verbo que requiere argumento pero recibió uno inválido (ej. "ir diagonal")
         if args_permitidos and arg not in args_permitidos:
             opciones = ", ".join(args_permitidos)
             return verbo, arg, f"'{arg}' no es válido para '{verbo}'."
 
-        # Caso 3: Verbo sin argumentos que recibió texto extra (ej. "observar norte")
         if not args_permitidos and arg is not None:
             return verbo, None, f"El comando '{verbo}' no requiere especificaciones."
 
@@ -162,14 +158,12 @@ class SpaceshipEnv:
         if state.terminal:
             return [(1.0, state, 0.0, True, "El episodio ya ha finalizado.")]
 
-        # Validación sintáctica previa: si está incompleto ("ir"), NO gasta turno ni penaliza
         verbo, arg, error_sintaxis = self.parse_action(action)
         if error_sintaxis is not None:
             return [(1.0, state, 0.0, False, error_sintaxis)]
 
         t_global = state.turnos_globales + 1
 
-        # 1. Resolución cuando el alien ya está presente en la sala
         if state.alien_presente:
             if state.sala == "entretencion" and state.viendo_pelicula:
                 if verbo in ("ver", "elegir") and arg in ("accion", "terror", "drama"):
@@ -237,7 +231,6 @@ class SpaceshipEnv:
                 "Has tomado malas decisiones. De un momento a otro, el alien acaba contigto.",
             )]
 
-        # 2. Procesamiento normal de acciones válidas
         recompensa = config.RECOMPENSA_PASO
         st = state._replace(turnos_globales=t_global, turnos_sala=state.turnos_sala + 1)
 
