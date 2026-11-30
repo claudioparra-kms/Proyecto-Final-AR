@@ -1,0 +1,7 @@
+Algoritmo,Tipo_Politica,Tiempo_Entrenamiento_s,Iteraciones_o_Episodios,Estados_Conocidos,Cobertura_Estados_Pct,Valor_Inicial_V_s0,Accion_Optima_Inicial,Retorno_Medio_Evaluacion,Pasos_Medios_Episodio,Tasa_Victoria_Pct,Ruta_Escape_Pct,Ruta_Matar_Alien_Pct,Tasa_Muerte_Pct
+DP Value Iteration,Model-Based Exacto,27.951761,30,28603,100.0,49.6971,ir_norte,104.638,16.36,100.0,100.0,0.0,0.0
+DP Policy Iteration,Model-Based Exacto,14.778432,11,28603,100.0,49.6971,ir_norte,104.638,16.36,100.0,100.0,0.0,0.0
+MC First-Visit (e-decay),Politica e-decay,18.8998,60000,1264,4.42,-41.6724,desbloquear_puerta_emergencia,-116.0,29.0,0.0,0.0,0.0,100.0
+MC Every-Visit (e-decay),Politica e-decay,18.4326,60000,1104,3.86,-44.6105,desbloquear_puerta_ingenieria,-126.0,29.0,0.0,0.0,0.0,100.0
+MC First-Visit (e-soft),Politica e-soft (0.1),21.6044,60000,1218,4.26,-39.7086,usar_pantalla,-115.5,29.0,0.0,0.0,0.0,100.0
+MC Every-Visit (e-soft),Politica e-soft (0.1),20.1166,60000,1407,4.92,-43.1117,acostarse_cama,-124.0,29.0,0.0,0.0,0.0,100.0

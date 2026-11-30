@@ -5,7 +5,7 @@
 
 % Espacio para redactar el análisis de los resultados obtenidos.
 
-% Script LaTeX (csvsimple + booktabs) para cargar automáticamente resultados/tabla_comparativa.csv
+% Carga automáticamente la tabla comparativa generada en la carpeta resultados/.
 \begin{table}[H]
 \centering
 \caption{Comparación cuantitativa de desempeño entre Programación Dinámica y Monte Carlo.}
@@ -18,7 +18,7 @@
   table head=\toprule \textbf{Algoritmo} & \textbf{Política} & \textbf{Tiempo (s)} & \textbf{Iter./Ep.} & \textbf{Cobert. (\%)} & \textbf{$V(s_0)$} & \textbf{Retorno Eval.} & \textbf{Victoria (\%)} \\\midrule,
   late after line=\\,
   table foot=\bottomrule
-]{resultados/tabla_comparativa.csv}{
+]{\subfix{../resultados/tabla_comparativa.csv}}{
   Algoritmo=\alg,
   Tipo_Politica=\pol,
   Tiempo_Entrenamiento_s=\tiempo,
