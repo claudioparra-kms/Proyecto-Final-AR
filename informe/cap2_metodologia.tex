@@ -3,5 +3,135 @@
 
 \chapter{Metodología}
 
+El entorno en el cual se contrastarán los resultados de los algoritmos corresponderá a una aventura de texto programada en Python. El jugador debe recorrer las salas de una nave espacial averiada, obtener ítems clave, desbloquear puertas y sobrevivir, ya sea escapando la nave o eliminando la criatura que lo acecha.
+
+\section{Formulación del problema como MDP}
+
+El problema se espresa como un Proceso de Decisión de Markov finito y episódico $\mathcal{M} = \langle \mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}, \gamma \rangle$:
+
+\subsection{Espacio de Estados ($\mathcal{S}$)}
+Cada estado $s \in \mathcal{S}$ encapsula (\texttt{NamedTuple}) la configuración completa del juego en un único instante $t$:
+\begin{equation}
+s = \big(\text{sala},\; b_{\text{kit}},\; b_{\text{dp}},\; b_{\text{cuchillo}},\; b_{\text{dp\_usado}},\; b_{\text{nav}},\; p_{\text{rep}},\; p_{\text{desb}},\; o_{\text{esp}},\; b_{\text{pel}},\; b_{\text{alien}},\; t_{\text{sala}},\; t_{\text{global}},\; \text{term},\; \text{res}\big)
+\label{eq:vector_estado}
+\end{equation}
+donde:
+\begin{itemize}
+    \item $\text{sala} \in \mathcal{V}$ representa la ubicación actual entre las $|\mathcal{V}| = 12$ salas de la nave (\texttt{inicio}, \texttt{cocina}, \texttt{dormitorio}, \texttt{pasillo\_sur}, \texttt{emergencia}, \texttt{pasillo\_central}, \texttt{armeria}, \texttt{entretencion}, \texttt{pasillo\_norte}, \texttt{enfermeria}, \texttt{ingenieria} y \texttt{navegacion}).
+    \item 
+    \item $b_{\text{kit}}, b_{\text{dp}}, b_{\text{cuchillo}}, b_{\text{dp\_usado}}, b_{\text{nav}}, b_{\text{pel}}, b_{\text{alien}} \in \{0, 1\}$ son variables booleanas que codifican el inventario, el uso único de la batería del maestro, el estado de la compuerta forzable hacia \texttt{navegacion}, la interacción con la pantalla holográfica y la presencia del alien.
+    
+    \item $p_{\text{rep}}, p_{\text{desb}} \in \{\text{None}, \texttt{emergencia}, \texttt{armeria}, \texttt{entretencion}\}$ indican qué puerta averiada ha sido reparada (usando el kit) y posteriormente desbloqueada (consumiendo el datapad maestro). Solo una puerta averiada puede ser reparada y desbloqueada por episodio.
+    \item $o_{\text{esp}} \in \{\text{None}, \texttt{RIFLE\_ATOMICO}, \texttt{KIT\_REGENERACION}\}$ restringe la obtención de un único objeto especial.
+    \item $t_{\text{sala}} \in \{1, \dots, 5\}$ contabiliza los turnos consecutivos en la sala actual y $t_{\text{global}} \in \{0, \dots, 29\}$ los turnos acumulados en el episodio. Si $t_{\text{sala}} > 4$ (\texttt{MAX\_TURNOS\_SALA}) o $t_{\text{global}} \ge 28$ (\texttt{MAX\_TURNOS\_GLOBAL}), ocurre el episodio de aparición del alien ($b_{\text{alien}} \leftarrow 1$).
+    \item $\text{term} \in \{0, 1\}$ y $\text{res} \in \{\text{None}, \texttt{VICTORIA\_ESCAPE}, \texttt{VICTORIA\_ALIEN}, \texttt{MUERTE}\}$ identifican los estados terminales.
+\end{itemize}
+
+
+\subsection{Espacio de Acciones ($\mathcal{A}$)}
+El espacio de acciones es discreto, estacionario y generado combinatoriamente a partir de una gramática verbo-argumento en \texttt{estructura\_nave.py}, totalizando $|\mathcal{A}| = 50$ acciones atómicas:
+\begin{equation}
+\mathcal{A} = \mathcal{A}_{\text{ir}}^{(4)} \cup \{\texttt{observar}, \texttt{esperar}\} \cup \mathcal{A}_{\text{forzar}}^{(12)} \cup \mathcal{A}_{\text{reparar}}^{(12)} \cup \mathcal{A}_{\text{desbloquear}}^{(12)} \cup \mathcal{A}_{\text{tomar}}^{(6)} \cup \mathcal{A}_{\text{usar}}^{(3)} \cup \{\texttt{disparar\_alien}, \texttt{acostarse\_cama}\} \cup \mathcal{A}_{\text{elegir}}^{(3)}
+\label{eq:espacio_acciones}
+\end{equation}
+Es importante destacar que el agente recibe siempre las 50 acciones sin filtrado de validez sintáctica o contextual; ejecutar una acción inválida o en una sala incorrecta consume un turno global y local ($t_{\text{global}} \leftarrow t_{\text{global}}+1$, $t_{\text{sala}} \leftarrow t_{\text{sala}}+1$) penalizando al agente.
+
+\subsection{Transiciones y Recompensas}
+La función \texttt{get\_transitions(state, action)} devuelve explícitamente la distribución exacta $\{(p_i, s'_i, r_i, \text{done}_i, \text{msg}_i)\}$. Si bien la navegación básica es determinista, el entorno introduce estocasticidad en dos situaciones:
+\begin{align}
+P(b'_{\text{nav}} = 1 \mid \text{sala}=\texttt{pasillo\_norte}, a=\texttt{forzar\_puerta\_navegacion}) &= p_{\text{forzar}} = 0.70, \label{eq:prob_forzar} \\
+P(\text{res}' = \texttt{VICTORIA\_ALIEN} \mid b_{\text{alien}}=1, o_{\text{esp}}=\texttt{RIFLE\_ATOMICO}, a=\texttt{disparar\_alien}) &= p_{\text{disparar}} = 0.85. \label{eq:prob_disparar}
+\end{align}
+La función de recompensa inmediata $\mathcal{R}(s, a, s')$ incentiva la eficiencia del tiempo y el progreso hacia hitos intermedios:
+\begin{equation}
+R(s, a, s') = \begin{cases}
++100.0 & \text{si } \text{res}' \in \{\texttt{VICTORIA\_ESCAPE}, \texttt{VICTORIA\_ALIEN}\}, \\
+-100.0 & \text{si } \text{res}' = \texttt{MUERTE}, \\
+-1.0 + 10.0 = +9.0 & \text{al recoger } \texttt{kit\_reparacion} \text{ o } \texttt{datapad\_maestro} \text{ por primera vez}, \\
+-1.0 + 15.0 = +14.0 & \text{al recoger } \texttt{rifle\_atomico} \text{ por primera vez}, \\
+-0.5 & \text{al ejecutar } a = \texttt{observar} \text{ sin desencadenar muerte}, \\
+-1.0 & \text{en cualquier otro paso no terminal}.
+\end{cases}
+\label{eq:recompensa}
+\end{equation}
+
+\section{Arquitectura de los Algoritmos}
+
+\subsection{Grafo MDP y Programación Dinámica}
+En \texttt{agentes/dynamic\_programming.py}, el agente construye primero el diccionario de transiciones alcanzables desde $s_0$ (Listado \ref{lst:bfs_dp}). Posteriormente, se ejecutan dos métodos exactos con factor de descuento $\gamma = 0.95$ y criterio $\theta = 10^{-6}$:
+
+\begin{enumerate}
+    \item \textbf{Value Iteration (VI):} Actualiza sincrónicamente la función de valor $V(s)$ en cada barrido $k$ aplicando el operador de optimalidad de Bellman hasta que $\Delta = \max_{s \in \mathcal{S}} |V_{k+1}(s) - V_k(s)| < \theta$:
+    \begin{equation}
+    V_{k+1}(s) = \max_{a \in \mathcal{A}} \sum_{(p, s', r, \text{term}) \in \mathcal{P}(s,a)} p \left[ r + \gamma (1 - \text{term}) V_k(s') \right].
+    \label{eq:bellman_v}
+    \end{equation}
+    \item \textbf{Policy Iteration (PI):} Alterna entre la \textit{evaluación iterativa de política} (resolviendo $V^{\pi_m}(s) = \sum p [r + \gamma V^{\pi_m}(s')]$ hasta $\Delta_{\text{eval}} < \theta$) y la \textit{mejora greedy de política} $\pi_{m+1}(s) = \arg\max_{a \in \mathcal{A}} Q^{\pi_m}(s,a)$, deteniéndose cuando $\pi_{m+1} = \pi_m$ en todo $\mathcal{S}$.
+\end{enumerate}
+
+\begin{lstlisting}[language=Python, caption={Construcción del modelo MDP alcanzable y cálculo del valor acción-estado $Q(s,a)$ en \texttt{agentes/dynamic\_programming.py}.}, label={lst:bfs_dp}]
+def _construir_modelo_alcanzable(self) -> None:
+    inicio = self.env.initial_state()
+    visitados: Set[Any] = {inicio}
+    cola = deque([inicio])
+    self.modelo_mdp.clear()
+
+    while cola:
+        estado = cola.popleft()
+        self.modelo_mdp[estado] = {}
+        if getattr(estado, "terminal", False):
+            continue
+
+        for accion in self.acciones:
+            transiciones = self.env.get_transitions(estado, accion)
+            self.modelo_mdp[estado][accion] = transiciones
+            for transicion in transiciones:
+                siguiente_estado = transicion[1]
+                if siguiente_estado not in visitados:
+                    visitados.add(siguiente_estado)
+                    cola.append(siguiente_estado)
+
+def _valor_accion(self, estado: Any, accion: str) -> float:
+    total = 0.0
+    for transicion in self.modelo_mdp[estado][accion]:
+        prob, sig_estado, recompensa, es_terminal = transicion[:4]
+        valor_futuro = 0.0 if es_terminal else self.V.get(sig_estado, 0.0)
+        total += prob * (recompensa + self.gamma * valor_futuro)
+    return total
+\end{lstlisting}
+
+\subsection{Control de Monte Carlo On-Policy}
+En \texttt{agentes/monte\_carlo.py}, el agente interactúa exclusivamente mediante muestreo episódico (\texttt{env.step(a)}), sin acceso a \texttt{get\_transitions}. Al finalizar cada episodio $\tau = (S_0, A_0, R_1, \dots, S_{T-1}, A_{T-1}, R_T)$, el retorno descontado se acumula retrospectivamente ($G \leftarrow \gamma G + R_{t+1}$) y la estimación acción-valor $Q(s,a)$ se actualiza mediante promedio incremental:
+\begin{equation}
+Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \frac{1}{N(S_t, A_t)} \left[ G_t - Q(S_t, A_t) \right],
+\label{eq:mc_update}
+\end{equation}
+implementando cuatro configuraciones:
+\begin{itemize}
+    \item \textbf{Variante de muestreo:} \textit{First-Visit MC} (actualiza $(s,a)$ solo en su primera aparición $t$ dentro de $\tau$) frente a \textit{Every-Visit MC} (actualiza $(s,a)$ en todas sus ocurrencias dentro de $\tau$).
+    \item \textbf{Política de exploración $\pi_{\text{soft}}$:} Esquema $\varepsilon$-\textit{soft} fija con $\varepsilon = 0.10$ constante frente a decaimiento exponencial $\varepsilon$-\textit{decay} desde $\varepsilon_0 = 1.0$ hasta $\varepsilon_{\min} = 0.05$ con factor $\lambda = 0.99993$ por episodio (alcanzando $\varepsilon_{60\,000} \approx 0.05$).
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption={Actualización de retornos $G_t$ y mejora de política $\varepsilon$-suave en \texttt{agentes/monte\_carlo.py}.}, label={lst:mc_train}]
+G = 0.0
+for t in range(len(trayectoria) - 1, -1, -1):
+    s_t, a_t, r_t1 = trayectoria[t]
+    G = self.gamma * G + r_t1
+
+    debe_actualizar = (
+        self.metodo == "every_visit"
+        or primeras_visitas[(s_t, a_t)] == t
+    )
+    if debe_actualizar:
+        self.N[s_t][a_t] += 1
+        n = self.N[s_t][a_t]
+        q_actual = self.Q[s_t][a_t]
+        self.Q[s_t][a_t] = q_actual + (1.0 / n) * (G - q_actual)
+        self._actualizar_politica_soft(s_t)
+\end{lstlisting}
+
+\section{Métricas de Evaluación}
+
+El script \texttt{experimentos/entrenar\_comparar.py} ejecuta los seis modelos bajo los mismos parámetros (\texttt{seed=42} base, $\gamma = 0.95$). Primero se calcula una solución de referencia de alta precisión)+ para medir el error absoluto máximo $\|V_k - V^*\|_\infty$ en cada barrido de DP. Los cuatro agentes MC se entrenan durante $60\,000$ episodios (límite de $60$ pasos por episodio). Finalmente, las políticas deterministas extraídas $\pi(s) = \arg\max_a Q(s,a)$ se evalúan en modo explotador (\texttt{explorar=False}) sobre $500$ episodios independientes (\texttt{seed} $1000\dots1499$), registrando tiempo de cómputo, cobertura de $|\mathcal{S}|$, valor estimado $V(s_0)$, retorno medio sin descuento, duración media y tasas de desenlace (\texttt{VICTORIA\_ESCAPE}, \texttt{VICTORIA\_ALIEN} y \texttt{MUERTE}).
 
 \end{document}

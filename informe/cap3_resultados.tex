@@ -3,9 +3,13 @@
 
 \chapter{Resultados}
 
+La ejecución completa del protocolo experimental sobre \texttt{SpaceshipEnv} ($|\mathcal{S}| = 28\,603$ estados alcanzables y $|\mathcal{A}| = 50$ acciones) produjo las métricas en la Tabla \ref{tab:comparativa_resultados} y las curvas de comportamiento ilustradas en las Figuras \ref{fig:convergencia_dp}--\ref{fig:desenlaces}.
+
+\section{Síntesis Comparativa}
+
 \begin{table}[H]
 \centering
-\caption[Comparación de desempeño entre algoritmos]{Comparación cuantitativa de desempeño entre Programación Dinámica y Monte Carlo.}
+\caption{Comparación cuantitativa de desempeño entre Programación Dinámica y Monte Carlo.}
 \label{tab:comparativa_resultados}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
@@ -28,5 +32,54 @@
 }
 \end{table}
 
+Como se ve en la Tabla \ref{tab:comparativa_resultados}, existe una clara diferencia entre ambos algoritmos:
+\begin{itemize}
+    \item \textbf{Programación Dinámica:} Tanto \textit{Value Iteration} como \textit{Policy Iteration} convergen exactamente al mismo valor óptimo inicial $V^*(s_0) = 49.6971$ y seleccionan la acción óptima inicial \texttt{ir\_norte}. En los $500$ episodios de evaluación \textit{greedy}, ambos alcanzan un \textbf{100.0\% de tasa de victoria}, optando unánimemente por la ruta de escape en cápsula (\texttt{Ruta\_Escape\_Pct} $= 100\%$, \texttt{Ruta\_Matar\_Alien\_Pct} $= 0\%$) con un retorno medio sin descuento de $+104.638$ puntos y una duración promedio de $16.36$ pasos.
+    \item \textbf{Control de Monte Carlo:} Tras $60\,000$ episodios de entrenamiento ($\approx 18.4$--$21.6\text{ s}$), ninguna de las cuatro variantes logra descubrir una trayectoria ganadora consistente. Sus estimaciones del valor inicial permanecen fuertemente negativas ($V(s_0) \in [-44.6105, -39.7086]$), descubren menos del $5\%$ del espacio de estados ($3.86\%$ a $4.92\%$) y obtienen un \textbf{0.0\% de victorias} en evaluación \textit{greedy}, pereciendo en el $100\%$ de los episodios al agotar el límite global de turnos ($29.0$ pasos) con retornos medios entre $-115.5$ y $-126.0$.
+\end{itemize}
+
+\section{Convergencia de Programación Dinámica}
+
+La Figura \ref{fig:convergencia_dp} muestra la evolución del error máximo $\|V - V^*\|_\infty$ en escala logarítmica en función del tiempo de cómputo acumulado.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{\subfix{../resultados/graficas/1_convergencia_dp.png}}
+    \caption{Convergencia de Programación Dinámica (\textit{Value Iteration} vs. \textit{Policy Iteration}) respecto al tiempo de cómputo acumulado.}
+    \label{fig:convergencia_dp}
+\end{figure}
+
+\textit{Policy Iteration} completa su ejecución en $8.7\text{ s}$ de cómputo, requiriendo $11$ iteraciones externas y $186$ barridos internos de evaluación. En contraste, \textit{Value Iteration} requiere $30$ barridos completos que demandan $22.4\text{ s}$ de cómputo ($27.95\text{ s}$ totales), exhibiendo una implementación prolongada durante los primeros $19\text{ s}$ mientras propaga valores paso a paso desde los estados terminales hacia $s_0$, seguida de una caída superlineal brusca una vez propagada la ruta óptima completa.
+
+\section{Curvas de Aprendizaje en Monte Carlo}
+
+La Figura \ref{fig:convergencia_mc} ilustra la evolución de la estimación del valor inicial $\max_a Q(s_0, a)$ (panel superior) y del retorno medio móvil durante el entrenamiento exploratorio (panel inferior) a lo largo de los $60\,000$ episodios.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{\subfix{../resultados/graficas/2_convergencia_mc_vs_dp.png}}
+    \caption{Estimación del valor inicial $\max_a Q(s_0, a)$ y retorno medio móvil en Monte Carlo frente al óptimo exacto de Programación Dinámica.}
+    \label{fig:convergencia_mc}
+\end{figure}
+
+En el panel superior se observa una brecha persistente de aproximadamente $90$ unidades entre la línea de referencia óptima $V^*(s_0) = 49.70$ y las curvas de Monte Carlo, que se estabilizan asintóticamente alrededor de $-40$ a $-45$. En el panel inferior, las variantes con política $\varepsilon$-\textit{soft} fija ($\varepsilon = 0.1$) caen rápidamente hacia retornos medios de $-117$ a $-123$, mientras que las variantes $\varepsilon$-\textit{decay} descienden gradualmente conforme $\varepsilon$ decae desde $1.0$ hasta $0.05$, convergiendo hacia comportamientos subóptimos similares sin hallar la secuencia de escape.
+
+\section{Eficiencia Computacional, Cobertura y Distribución de Desenlaces}
+
+Las Figuras \ref{fig:eficiencia} y \ref{fig:desenlaces} sintetizan la comparación entre tiempo de ejecución, exploración del espacio de estados y calidad final de las políticas obtenidas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{\subfix{../resultados/graficas/3_eficiencia_tiempo_cobertura.png}}
+    \caption{Comparación de tiempo de ejecución desglosado (izquierda) y porcentaje de cobertura del espacio de estados alcanzables $|\mathcal{S}|$ (derecha).}
+    \label{fig:eficiencia}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{\subfix{../resultados/graficas/4_distribucion_desenlaces.png}}
+    \caption{Distribución porcentual de desenlaces en $500$ episodios de evaluación \textit{greedy} (izquierda) y retorno medio sin descuento (derecha).}
+    \label{fig:desenlaces}
+\end{figure}
 
 \end{document}

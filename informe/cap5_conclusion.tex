@@ -3,6 +3,14 @@
 
 \chapter{Conclusión}
 
+En este trabajo se diseñó, formalizó e implementó un entorno determinista de toma de decisiones secuenciales (\texttt{SpaceshipEnv}) junto con algoritmos correspondientes de Programación Dinámica y Monte Carlo, permitiendo contrastar sus propiedades teóricas y limitaciones prácticas.
 
+Los resultados demuestran que, cuando se dispone de una especificación exacta de la función de transición $\mathcal{P}(s' \mid s, a)$ y el espacio de estados alcanzables es enumerable ($|\mathcal{S}| = 28\,603$), la Programación Dinámica resuelve el problema de manera óptima en menos de $15\text{ s}$ mediante \textit{Policy Iteration}, alcanzando una tasa de supervivencia del $100\%$ y seleccionando racionalmente la ruta de evacuación determinista por encima de la ruta estocástica de combate.
+
+Por el contrario, los métodos de Monte Carlo, al desconocer las acciones válides de las inválides, fracasan por completo ($0\%$ de victorias y $< 5\%$ de cobertura de estados tras $60\,000$ episodios) debido a la combinación de un espacio de acciones amplio ($|\mathcal{A}| = 50$), dependencias causales de múltiples etapas y límites temporales estrictos, los cuales impiden el descubrimiento fortuito de recompensas positivas.
+
+Para profundizar estos resultados en un momento futuro se considera la implementación de modelos TD-Learning como \textit{Q-Learning} y \textit{SARSA} con inicialización optimista de valores $Q_0(s,a) > 0$ para incentivar la exploración sistemática y un ajusta al sistema de recompensas que guía al agente a las rutas correctas de forma natural.
+
+Esto último podría considerarse un error del entorno, ya que la correcta progresión del juego está conectada a elementos narrativos específicos (pistas sobre la cápsula de escape y el rifle) y no la entrega de recompensas positivas.
 
 \end{document}

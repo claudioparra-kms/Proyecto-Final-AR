@@ -3,6 +3,37 @@
 
 \chapter{Estado del Arte}
 
+El aprendizaje reforzado entrega un marco matemático formal para maximizar la recompensa de dentro de un problema en donde se tienen múltiples decisiones, considerando también la existencia de un agente que interactúa con un ambiente según una cierta política. Este se diferencia del aprendizaje supervisado en que el agente debe descubrir las acciones disponibles por sí mismo (exploracón) y eventualmente escoger las que le entregan el mayor retorno (explotación.)
 
+\section{Procesos de Decisión de Markov}
+
+El modelo estánder para representar entornos secuenciales corresponde al Proceso de Decisión de Markow, definido por la tupla $\mathcal{M} = \langle \mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}, \gamma \rangle$, en donde:
+
+\begin{itemize}
+    \item $\mathcal{S}$ es el conjunto finito de estados.
+    \item $\mathcal{A}$ es el conjunto de acciones disponibles.
+    \item $\mathcal{P}(s' \mid s, a) = \Pr(S_{t+1}=s' \mid S_t=s, A_t=a)$ es la función de probabilidad de transición.
+    \item $\mathcal{R}(s,a,s')$ es la recompensa esperada.
+    \item $\gamma \in [0, 1)$ es el factor de descuento.
+\end{itemize}
+
+Según este modelo la probabilidad del siguiente estado y su respectiva recompensa dependen de la acción y del estado actual. Considerando esto el objetivo del agente es encontrar una polítca $\pi(a \mid s)$ que maximize el retorno esperado. La optimalidad de un MDP puede expresarse mediante las ecuaciones de Bellman, tanto para su valor de estado cómo para el par acción-valor.
+
+\begin{align}
+V^*(s) &= \max_{a \in \mathcal{A}} \sum_{s', r} p(s', r \mid s, a) \left[ r + \gamma V^*(s') \right],
+\\
+Q^*(s,a) &= \sum_{s', r} p(s', r \mid s, a) \left[ r + \gamma \max_{a' \in \mathcal{A}} Q^*(s', a') \right].
+\end{align}
+
+\section{Métodos}
+Los algoritmos utilizados en este trabajo son dos, y pueden diferenciarse según su aplicación de la función de transición $p(s', r \mid s, a)$.
+
+\begin{itemize}
+
+    \item \textbf{Programación Dinámica:} Este asume que se tiene todo el conocimiento de las probabilidades y las recompensas, conmputando sobre el conjunto de estados hasta converger en un punto óptimo. En este caso se utilizaron los algoritmos \textit{Value Iteration} y \textit{Policy Iteration}.
+
+    \item \textbf{Monte Carlo:} Este aprende directamente desde la experiencia, promediando los retornos observados al final del episodio. Es importante considerar que esto último corresponde sólo a estimaciones. En este caso se compararon diferentes versiones de este algoritmo considerando \textit{First Visit}, \textit{Every Visit} y políticas suaves.
+
+\end{itemize}
 
 \end{document}

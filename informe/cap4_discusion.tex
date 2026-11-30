@@ -3,6 +3,37 @@
 
 \chapter{Discusión}
 
+\section{Dominancia de la Ruta de Escape sobre la Ruta del Rifle}
 
+Tanto \textit{Value Iteration} como \textit{Policy Iteration} asignan el $100\%$ de sus episodios a la ruta de evacuación en cápsula (\texttt{VICTORIA\_ESCAPE}) y el $0\%$ a eliminar al adversario (\texttt{VICTORIA\_ALIEN}), a pesar de que esta última ruta es más corta en pasos y otorga una recompensa intermedia mayor al recoger el arma ($+15$ frente a $+10$).
+
+Esta decisión corresponde a la maximización del valor esperado de Bellman (Ecuación \ref{eq:bellman_v}):
+\begin{itemize}
+    \item \textbf{Riesgo de la ruta del rifle:} Para vencer al alien, el agente debe ir al norte, reparar y desbloquear la puerta de la armería (requiriendo previamente el kit en ingeniería y el datapad en navegación), recoger el \texttt{rifle\_atomico}, esperar al alien y ejecutar \texttt{disparar\_alien}. Sin embargo, dicho disparo tiene probabilidad de éxito $p_{\text{disparar}} = 0.85$ y probabilidad $0.15$ de muerte instantánea ($-100$). El valor esperado terminal de esa acción es:
+    \begin{equation}
+    \mathbb{E}[R_{\text{disparo}}] = 0.85 \times (+100) + 0.15 \times (-100) = +70.0.
+    \label{eq:ev_disparo}
+    \end{equation}
+    \item \textbf{Certeza terminal de la ruta de escape:} En contraste, una vez obtenidos el kit de reparación en \texttt{ingenieria} y el datapad maestro en \texttt{navegacion} (cuya compuerta requiere forzar con $p_{\text{forzar}} = 0.70$, pero cuyo fallo no es letal sino que solo consume un turno), el desplazamiento hacia \texttt{pasillo\_sur} y \texttt{emergencia} para ejecutar \texttt{usar\_capsula} garantiza recompensa $+100$ con probabilidad $1.0$. El descuento temporal adicional de recorrer tres salas extra ($\gamma^3 \approx 0.857$) es ampliamente compensado por evitar la pérdida esperada de $30$ puntos derivada del riesgo letal del rifle.
+\end{itemize}
+Asimismo, el retorno medio sin descuento observado en evaluación ($+104.638$ en $16.36$ pasos) se explica exactamente por la aritmética del entorno: dos ítems clave ($+20$), victoria ($+100$) y $16.36$ pasos con costo $-1$ (donde el exceso sobre $16$ pasos proviene de los reintentos estocásticos al forzar la puerta de navegación, cuya esperanza geométrica de intentos es $1 / 0.70 \approx 1.43$ turnos, coincidiendo con $16 + 0.43 - 0.07 \approx 16.36$ pasos).
+
+\section{Eficiencia Computacional}
+
+En la Figura \ref{fig:convergencia_dp} y la Figura \ref{fig:eficiencia} (izquierda), \textit{Policy Iteration} supera en velocidad a \textit{Value Iteration} por un factor de $2.57\times$ en fase de convergencia ($8.7\text{ s}$ frente a $22.4\text{ s}$) y $1.89\times$ en tiempo total ($14.78\text{ s}$ frente a $27.95\text{ s}$).
+
+Aunque \textit{Policy Iteration} ejecuta $186$ barridos internos de evaluación frente a los $30$ barridos de \textit{Value Iteration}, cada barrido de evaluación evalúa una única acción fija $\pi(s)$ en lugar de maximizar sobre las $|\mathcal{A}| = 50$ acciones posibles. Dado que $|\mathcal{A}| = 50$ es grande en relación con el horizonte efectivo del problema ($H \le 28$), el costo por barrido en VI es de mayor magnitud al de evaluación de política en PI, confirmando la ventaja teórica de PI en MDP con espacios de acción amplios y factor de descuento cercano a la unidad ($\gamma = 0.95$) \cite{howard1960dynamic, sutton2018reinforcement}.
+
+\section{Colapso Exploratorio de Monte Carlo}
+
+El resultado más llamativo del estudio es el fracaso total de las cuatro variantes de Monte Carlo ($0\%$ de victorias tras $60\,000$ episodios, Figura \ref{fig:desenlaces}) y su baja cobertura del espacio de estados ($< 5\%$, Figura \ref{fig:eficiencia} derecha). Este fenómeno no corresponde a un error en la implementación del algoritmo, sino a tres propiedades estructurales de \texttt{SpaceshipEnv}:
+
+\begin{enumerate}
+    \item \textbf{Probabilidad exponencialmente pequeña de descubrimiento aleatorio:} Alcanzar la cápsula de escape exige ejecutar una ruta de al menos $16$ pasos: navegar a \texttt{pasillo\_norte} $\rightarrow$ \texttt{ingenieria} $\rightarrow$ \texttt{tomar\_kit\_reparacion} $\rightarrow$ volver a \texttt{pasillo\_norte} $\rightarrow$ \texttt{forzar\_puerta\_navegacion} (éxito $0.7$) $\rightarrow$ \texttt{ir\_norte} $\rightarrow$ \texttt{tomar\_datapad\_maestro} $\rightarrow$ regresar cuatro salas hasta \texttt{pasillo\_sur} $\rightarrow$ \texttt{reparar\_puerta\_emergencia} $\rightarrow$ \texttt{desbloquear\_puerta\_emergencia} $\rightarrow$ \texttt{ir\_sur} $\rightarrow$ \texttt{usar\_capsula}. Con $|\mathcal{A}| = 50$ acciones sin enmascaramiento (\textit{action masking}), la probabilidad de que una política aleatoria inicial complete esta secuencia antes de que se agote el reloj global ($t_{\text{global}} = 28$) o local ($t_{\text{sala}} = 4$) es inferior a $10^{-18}$.
+    \item \textbf{Ausencia de \textit{bootstrapping}:} A diferencia de DP, que propaga el valor $+100$ hacia atrás desde cualquier estado terminal descubierto en el grafo BFS, Monte Carlo requiere que una trayectoria completa desde $s_0$ alcance físicamente el estado terminal para observar el retorno. Al no ocurrir nunca dicho evento en $60\,000$ episodios, todos los retornos muestreados contienen únicamente penalizaciones por paso ($-1$) y muerte ($-100$).
+    \item \textbf{Convergencia a políticas dilatorias:} Sin señales positivas alcanzables, los agentes MC optimizan el único gradiente disponible: minimizar la frecuencia de penalizaciones tempranas. Como muestra la Tabla \ref{tab:comparativa_resultados}, los agentes convergen a acciones iniciales inútiles en $s_0$ (como \texttt{usar\_pantalla}, \texttt{acostarse\_cama} o \texttt{desbloquear\_puerta\_ingenieria}) que no consumen turnos extra ni provocan muerte inmediata, estirando el episodio exactamente hasta el límite global de $29$ pasos ($28$ turnos más $1$ turno de aparición y ataque del alien) con retorno $-128$ antes de descuento ($V(s_0) \approx -40$ a $-44.6$ tras aplicar $\gamma = 0.95$).
+\end{enumerate}
+
+Finalmente, la comparación entre \textit{First-Visit} y \textit{Every-Visit} (Figura \ref{fig:convergencia_mc}) muestra que \textit{First-Visit} obtiene retornos ligeramente menos negativos ($-115.5$ y $-116.0$ frente a $-124.0$ y $-126.0$), debido a que en episodios donde el agente repite acciones inválidas en un mismo estado, \textit{Every-Visit} sobrepondera múltiples colas negativas dentro de una misma trayectoria, introduciendo mayor sesgo hacia estados estancados.
 
 \end{document}
