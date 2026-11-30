@@ -1,5 +1,3 @@
-# agentes/dynamic_programming.py
-
 import time
 from collections import deque
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -7,11 +5,6 @@ from agentes.base import AgenteBase
 
 
 class AgenteProgramacionDinamica(AgenteBase):
-    """
-    Agente Model-Based que resuelve el MDP exacto mediante Programación Dinámica
-    (Value Iteration o Policy Iteration) sin librerías externas.
-    """
-
     def __init__(
         self,
         env: Any,
@@ -19,6 +12,7 @@ class AgenteProgramacionDinamica(AgenteBase):
         theta: float = 1e-6,
         metodo: str = "value_iteration",
         seed: Optional[int] = None,
+        v_referencia: Optional[Dict[Any, float]] = None,
     ):
         super().__init__(acciones=env.actions, gamma=gamma, seed=seed)
         self.env = env
@@ -27,16 +21,26 @@ class AgenteProgramacionDinamica(AgenteBase):
             raise ValueError("Método debe ser 'value_iteration' o 'policy_iteration'.")
         self.metodo = metodo
 
-        # Tabla de valores de estado V(s) y tabla acción-valor Q(s, a)
         self.V: Dict[Any, float] = {}
         self.Q: Dict[Any, Dict[str, float]] = {}
         self.modelo_mdp: Dict[Any, Dict[str, List[Tuple]]] = {}
 
+        self.v_referencia = v_referencia
+        self.traza_tiempo: List[float] = []
+        self.traza_error: List[float] = []
+        self.traza_mejoras: List[float] = []
+        self._t_metricas = 0.0
+
+    def _registrar_traza(self, t_computo: float) -> None:
+        if self.v_referencia is None:
+            return
+        t0 = time.perf_counter()
+        error = max(abs(self.V[s] - v) for s, v in self.v_referencia.items())
+        self.traza_tiempo.append(t_computo)
+        self.traza_error.append(error)
+        self._t_metricas += time.perf_counter() - t0
+
     def _construir_modelo_alcanzable(self) -> None:
-        """
-        Explora mediante BFS todos los estados alcanzables desde el estado inicial
-        usando env.get_transitions(s, a) para construir P(s', r | s, a).
-        """
         inicio = self.env.initial_state()
         visitados: Set[Any] = {inicio}
         cola = deque([inicio])
@@ -60,7 +64,6 @@ class AgenteProgramacionDinamica(AgenteBase):
                         cola.append(siguiente_estado)
 
     def _valor_accion(self, estado: Any, accion: str) -> float:
-        """Calcula Q(s, a) = sum_{s', r} P(s', r | s, a) * [r + gamma * V(s')]."""
         total = 0.0
         for transicion in self.modelo_mdp[estado][accion]:
             prob, sig_estado, recompensa, es_terminal = transicion[:4]
@@ -91,12 +94,13 @@ class AgenteProgramacionDinamica(AgenteBase):
             self.politica[estado] = mejor_accion
 
     def _ejecutar_value_iteration(self) -> Tuple[int, List[float]]:
-        """Ejecuta Iteración de Valores hasta que max_s |V_k+1(s) - V_k(s)| < theta."""
         self.V = {estado: 0.0 for estado in self.modelo_mdp}
         historial_delta: List[float] = []
         iteraciones = 0
+        t_computo = 0.0
 
         while True:
+            t_barrido = time.perf_counter()
             delta = 0.0
             iteraciones += 1
 
@@ -111,7 +115,9 @@ class AgenteProgramacionDinamica(AgenteBase):
                 self.V[estado] = mejor_valor
                 delta = max(delta, abs(v_anterior - mejor_valor))
 
+            t_computo += time.perf_counter() - t_barrido
             historial_delta.append(delta)
+            self._registrar_traza(t_computo)
             if delta < self.theta:
                 break
 
@@ -127,51 +133,68 @@ class AgenteProgramacionDinamica(AgenteBase):
         }
         historial_delta: List[float] = []
         iteraciones = 0
+        t_computo = 0.0
 
         while True:
             iteraciones += 1
+            v_antes_iteracion = self.V.copy()
 
             # 1. Evaluación de política actual hasta delta < theta
             while True:
+                t_barrido = time.perf_counter()
                 delta_eval = 0.0
                 for estado in self.politica:
                     v_anterior = self.V[estado]
                     accion_actual = self.politica[estado]
                     self.V[estado] = self._valor_accion(estado, accion_actual)
                     delta_eval = max(delta_eval, abs(v_anterior - self.V[estado]))
-                historial_delta.append(delta_eval)
+                t_computo += time.perf_counter() - t_barrido
+                self._registrar_traza(t_computo)
                 if delta_eval < self.theta:
                     break
 
+            # Registrar cambio máximo global de V(s) en la iteración externa k
+            delta_global = max(
+                abs(self.V[s] - v_antes_iteracion[s]) for s in self.V
+            )
+            historial_delta.append(delta_global)
+
             # 2. Mejora de política
+            t_mejora = time.perf_counter()
             politica_estable = True
             for estado in self.politica:
                 accion_anterior = self.politica[estado]
+                q_anterior = self._valor_accion(estado, accion_anterior)
                 mejor_accion = max(
                     self.acciones, key=lambda a: self._valor_accion(estado, a)
                 )
-                self.politica[estado] = mejor_accion
-                if mejor_accion != accion_anterior:
+                if self._valor_accion(estado, mejor_accion) > q_anterior + 1e-9:
+                    self.politica[estado] = mejor_accion
                     politica_estable = False
+            t_computo += time.perf_counter() - t_mejora
+            if not politica_estable and self.v_referencia is not None:
+                self.traza_mejoras.append(t_computo)
 
             if politica_estable:
+                historial_delta.append(0.0)
                 break
 
         self._extraer_politica_optima()
         return iteraciones, historial_delta
 
     def entrenar(self) -> Dict[str, Any]:
-        """Construye el espacio de estados alcanzables y resuelve el MDP."""
         t_inicio = time.perf_counter()
         self._construir_modelo_alcanzable()
         t_modelo = time.perf_counter() - t_inicio
 
+        self._t_metricas = 0.0
+        self.traza_tiempo, self.traza_error, self.traza_mejoras = [], [], []
         t_conv_inicio = time.perf_counter()
         if self.metodo == "value_iteration":
             iteraciones, historial_delta = self._ejecutar_value_iteration()
         else:
             iteraciones, historial_delta = self._ejecutar_policy_iteration()
-        t_convergencia = time.perf_counter() - t_conv_inicio
+        t_convergencia = time.perf_counter() - t_conv_inicio - self._t_metricas
 
         estado_inicial = self.env.initial_state()
         self.estadisticas_entrenamiento = {
@@ -184,5 +207,8 @@ class AgenteProgramacionDinamica(AgenteBase):
             "valor_estado_inicial": round(self.V.get(estado_inicial, 0.0), 4),
             "accion_optima_inicial": self.politica.get(estado_inicial),
             "historial_delta": historial_delta,
+            "traza_tiempo": self.traza_tiempo,
+            "traza_error": self.traza_error,
+            "traza_mejoras": self.traza_mejoras,
         }
         return self.estadisticas_entrenamiento
