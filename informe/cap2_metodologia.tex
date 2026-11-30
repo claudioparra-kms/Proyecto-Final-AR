@@ -1,0 +1,10 @@
+\documentclass[main.tex]{subfiles}
+\begin{document}
+
+\chapter{Metodología}
+
+Para evaluar ambos paradigmas sin dependencias de librerías externas de RL, se construyó en Python un entorno estocástico de aventura textual (\texttt{SpaceshipEnv}) compuesto por 12 salas interconectadas, restricciones temporales locales y globales, objetos clave, puertas averiadas o forzables con incertidumbre y un agente adversario (alien) que impone estados terminales de victoria o derrota. A partir del estado inicial $s_0$, se exploró mediante búsqueda en anchura (BFS) el grafo completo de $28\,603$ estados alcanzables para entrenar los agentes exactos de Programación Dinámica (\textit{Value Iteration} y \textit{Policy Iteration} con $\gamma = 0.95$ y umbral $\theta = 10^{-6}$), contrastándolos frente a cuatro variantes de Monte Carlo (\textit{First-Visit} y \textit{Every-Visit}, con políticas $\varepsilon$-decay y $\varepsilon$-soft fija $\varepsilon = 0.1$) entrenadas durante $60\,000$ episodios y evaluadas posteriormente de forma \textit{greedy} a lo largo de $500$ episodios independientes.
+
+% Espacio para redactar el resto de la Metodología (formulación matemática del MDP <S, A, P, R, gamma>, arquitectura del entorno, hiperparámetros y protocolo experimental)
+
+\end{document}

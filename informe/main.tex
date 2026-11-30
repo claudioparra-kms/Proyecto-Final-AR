@@ -1,0 +1,65 @@
+\documentclass{tesisUOH}
+\usepackage{subfiles}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{csvsimple}
+\usepackage{tabularx}
+\usepackage{float}
+
+\author{Nombre Completo del Autor}
+\title{\textbf{Comparación Empírica entre Programación Dinámica y Métodos de Monte Carlo en un Entorno Estocástico de Supervivencia}}
+
+% Ajustar según corresponda (memoria, tesis o informe de curso)
+\memoria{Ingeniero Civil en Computación}
+%\tesis{Magíster en Ciencias de la Ingeniería}
+
+\guia{Nombre Completo Profesor Guía}
+\comision{Nombre Integrante Uno, Nombre Integrante Dos}
+
+\begin{document}
+
+\frontmatter
+% (a) Portada
+\maketitle
+
+% (c) Resumen (Abstract)
+\begin{resumen}
+En este trabajo se aborda el problema de toma de decisiones secuenciales bajo incertidumbre mediante el diseño e implementación desde cero de un entorno discreto y estocástico de aventura textual denominado \textit{Escape de la Nave} (\texttt{SpaceshipEnv}), modelado formalmente como un Proceso de Decisión de Markov (MDP). Se comparan algoritmos basados en modelo (\textit{Value Iteration} y \textit{Policy Iteration}) frente a métodos libres de modelo basados en muestreo de trayectorias (\textit{Monte Carlo First-Visit} y \textit{Every-Visit} bajo esquemas de exploración $\varepsilon$-decay y $\varepsilon$-soft fija), evaluando su exactitud en el cálculo de la función de valor óptima, cobertura del espacio de estados, eficiencia computacional y tasa de supervivencia.
+\end{resumen}
+
+% (b) Índice
+{
+\hypersetup{linkcolor=black}
+\tableofcontents
+\listoftables
+\listoffigures
+}
+
+\pagestyle{fancy}
+\fancyhead{}
+\fancyhead[C]{\nouppercase{\leftmark\hfill\rightmark}}
+\fancyfoot{}
+\fancyfoot[C]{\thepage}
+
+\mainmatter
+
+% (d) Estado del arte
+\subfile{cap1_estado_arte}
+
+% (e) Metodología
+\subfile{cap2_metodologia}
+
+% (f) Resultados
+\subfile{cap3_resultados}
+
+% (g) Discusión
+\subfile{cap4_discusion}
+
+% (h) Conclusión
+\subfile{conclu}
+
+% (i) Referencias
+\bibliographystyle{plain}
+\bibliography{bibliografia}
+
+\end{document}

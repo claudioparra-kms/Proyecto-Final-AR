@@ -1,0 +1,49 @@
+\documentclass[main.tex]{subfiles}
+\begin{document}
+
+\chapter{Resultados}
+
+% Espacio para redactar el análisis de los resultados obtenidos.
+
+% Script LaTeX (csvsimple + booktabs) para cargar automáticamente resultados/tabla_comparativa.csv
+\begin{table}[H]
+\centering
+\caption{Comparación cuantitativa de desempeño entre Programación Dinámica y Monte Carlo.}
+\label{tab:comparativa_resultados}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\csvreader[
+  tabular=l c r r r r r r,
+  table head=\toprule \textbf{Algoritmo} & \textbf{Política} & \textbf{Tiempo (s)} & \textbf{Iter./Ep.} & \textbf{Cobert. (\%)} & \textbf{$V(s_0)$} & \textbf{Retorno Eval.} & \textbf{Victoria (\%)} \\\midrule,
+  late after line=\\,
+  table foot=\bottomrule
+]{resultados/tabla_comparativa.csv}{
+  Algoritmo=\alg,
+  Tipo_Politica=\pol,
+  Tiempo_Entrenamiento_s=\tiempo,
+  Iteraciones_o_Episodios=\iterep,
+  Cobertura_Estados_Pct=\cobert,
+  Valor_Inicial_V_s0=\vs,
+  Retorno_Medio_Evaluacion=\reteval,
+  Tasa_Victoria_Pct=\vic
+}{\alg & \pol & \tiempo & \iterep & \cobert & \vs & \reteval & \vic}
+}
+\end{table}
+
+% Plantillas listas para descomentar e incluir las figuras generadas en Figs/
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.85\textwidth]{Figs/1_convergencia_dp.png}
+%     \caption{Convergencia de Programación Dinámica (\textit{Value Iteration} vs \textit{Policy Iteration}).}
+%     \label{fig:convergencia_dp}
+% \end{figure}
+
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.9\textwidth]{Figs/2_convergencia_mc_vs_dp.png}
+%     \caption{Estimación del valor inicial $Q(s_0, a)$ y retorno medio móvil en Monte Carlo frente al óptimo de DP.}
+%     \label{fig:convergencia_mc}
+% \end{figure}
+
+\end{document}

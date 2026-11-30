@@ -1,0 +1,10 @@
+\documentclass[main.tex]{subfiles}
+\begin{document}
+
+\chapter{Estado del Arte}
+
+El aprendizaje por refuerzo (RL) proporciona un marco matemático fundamentado en los Procesos de Decisión de Markov (MDP) para resolver problemas de control óptimo secuencial mediante la interacción con un entorno \cite{sutton2018reinforcement}. En la literatura clásica se distinguen dos paradigmas principales según el conocimiento disponible de la dinámica de transición $P(s', r \mid s, a)$: los métodos basados en modelo (\textit{Model-Based}), encabezados por la Programación Dinámica (DP) mediante \textit{Value Iteration} y \textit{Policy Iteration} \cite{bellman1957dynamic, howard1960dynamic}, que garantizan convergencia exacta pero sufren la maldición de la dimensionalidad; y los métodos libres de modelo (\textit{Model-Free}), como el control de Monte Carlo \cite{singh1996reinforcement}, que estiman funciones acción-valor $Q(s,a)$ a partir de episodios completos sin requerir las probabilidades de transición, enfrentando desafíos críticos de exploración en entornos con recompensas dispersas (\textit{sparse rewards}).
+
+% Espacio para redactar el resto del Estado del Arte (MDP, Bellman, DP vs Model-Free, exploración epsilon-greedy, etc.)
+
+\end{document}
