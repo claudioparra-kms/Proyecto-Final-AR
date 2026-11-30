@@ -119,7 +119,6 @@ class AgenteProgramacionDinamica(AgenteBase):
         return iteraciones, historial_delta
 
     def _ejecutar_policy_iteration(self) -> Tuple[int, List[float]]:
-        """Ejecuta Iteración de Políticas (Evaluación + Mejora) hasta estabilidad."""
         self.V = {estado: 0.0 for estado in self.modelo_mdp}
         self.politica = {
             estado: self.acciones[0]
@@ -131,19 +130,18 @@ class AgenteProgramacionDinamica(AgenteBase):
 
         while True:
             iteraciones += 1
-            max_delta_evaluacion = 0.0
-            # 1. Evaluación de política actual
+
+            # 1. Evaluación de política actual hasta delta < theta
             while True:
-                delta = 0.0
+                delta_eval = 0.0
                 for estado in self.politica:
                     v_anterior = self.V[estado]
                     accion_actual = self.politica[estado]
                     self.V[estado] = self._valor_accion(estado, accion_actual)
-                    delta = max(delta, abs(v_anterior - self.V[estado]))
-                max_delta_evaluacion = max(max_delta_evaluacion, delta)
-                if delta < self.theta:
+                    delta_eval = max(delta_eval, abs(v_anterior - self.V[estado]))
+                historial_delta.append(delta_eval)
+                if delta_eval < self.theta:
                     break
-            historial_delta.append(max(max_delta_evaluacion, 1e-12))
 
             # 2. Mejora de política
             politica_estable = True

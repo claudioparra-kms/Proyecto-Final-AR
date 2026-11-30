@@ -117,15 +117,17 @@ def generar_graficas(
     v_optimo = stats_vi["valor_estado_inicial"]
 
     # --- GRÁFICO 1: Convergencia de Programación Dinámica ---
-    deltas_vi = [max(d, 1e-12) for d in stats_vi["historial_delta"]]
-    deltas_pi = [max(d, 1e-12) for d in stats_pi["historial_delta"]]
+    theta = getattr(config, "THETA", 1e-6)
+    piso_log = theta * 0.1  # Representa convergencia exacta (Delta = 0) justo bajo theta
+    deltas_vi = [max(d, piso_log) for d in stats_vi["historial_delta"]]
+    deltas_pi = [max(d, piso_log) for d in stats_pi["historial_delta"]]
 
     fig, ax = plt.subplots(figsize=(8.5, 4.8))
     ax.plot(range(1, len(deltas_vi) + 1), deltas_vi, marker="o", markersize=4, label="Value Iteration", linewidth=2)
-    ax.plot(range(1, len(deltas_pi) + 1), deltas_pi, marker="s", markersize=5, linestyle="--", label="Policy Iteration", linewidth=2)
-    ax.axhline(getattr(config, "THETA", 1e-6), color="gray", linestyle=":", label="Umbral θ")
+    ax.plot(range(1, len(deltas_pi) + 1), deltas_pi, marker="s", markersize=4, linestyle="--", label="Policy Iteration (barridos de evaluación)", linewidth=2)
+    ax.axhline(theta, color="gray", linestyle=":", label=f"Umbral θ = {theta}")
     ax.set_yscale("log")
-    ax.set_ylim(1e-8, 500)
+    ax.set_ylim(min(theta * 0.05, min(deltas_vi + deltas_pi) * 0.5), max(500, max(deltas_vi + deltas_pi) * 1.1))
     ax.set_title("Convergencia de Programación Dinámica (Cambio máximo Δ)")
     ax.set_xlabel("Iteración / Barrido")
     ax.set_ylabel("Δ (escala logarítmica)")

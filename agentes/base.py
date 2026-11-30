@@ -18,12 +18,12 @@ class AgenteBase(ABC):
         self.politica: Dict[Any, str] = {}
         self.estadisticas_entrenamiento: Dict[str, Any] = {}
 
-# Ejecutar método de aprendizaje
+    # Ejecutar método de aprendizaje
     @abstractmethod
     def entrenar(self, *args, **kwargs) -> Dict[str, Any]:
         raise NotImplementedError
 
-# Escoge la acción dictada por la política
+    # Escoge la acción dictada por la política
     def seleccionar_accion(self, estado: Any, explorar: bool = False) -> str:
         if estado in self.politica:
             return self.politica[estado]
