@@ -5,7 +5,7 @@
 %%%%%%%%    
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesClass{tesisUOH}[2023/10/05 v1.0 Tesis UOH]
+\ProvidesClass{UOH}[2023/10/05 v1.0 UOH report class]
 
 %% Definicion de Condicionales
 \newif\if@swapnum
@@ -188,35 +188,16 @@ Diciembre\fi, \number \year}
 \let\universidad\setuniversidad
 \let\setuniversidad\relax
 
-\global\def\@facultad{Dirección de Postgrado}
-\newcommand{\setfacultad}[1]{\def\@facultad{#1}}
-\let\facultad\setfacultad
-\let\setfacultad\relax
 
 \global\def\@lugar{Rancagua, Chile}
 \newcommand{\setlugar}[1]{\def\@lugar{#1}}
 \let\lugar\setlugar
 \let\setlugar\relax
 
-\global\def\@carrera{Magister en Ciencias de la Ingeniería}
+\global\def\@carrera{Escuela de Ingeniería}
 \newcommand{\setcarrera}[1]{\def\@carrera{#1}}
 \let\carrera\setcarrera
 \let\setcarrera\relax
-
-\global\let\@grado\@empty
-\newcommand{\setgrado}[1]{\def\@grado{#1}}
-\let\grado\setgrado
-\let\setgrado\relax
-
-\global\let\@memoria\@empty
-\newcommand{\setmemoria}[1]{\def\@memoria{#1}}
-\let\memoria\setmemoria
-\let\setmemoria\relax
-
-\global\let\@tesis\@empty
-\newcommand{\settesis}[1]{\def\@tesis{#1}}
-\let\tesis\settesis
-\let\settesis\relax
 
 \global\let\@cotutela\@empty
 \newcommand{\setcotutela}[1]{\def\@cotutela{#1}}
@@ -258,7 +239,7 @@ Diciembre\fi, \number \year}
 	\begin{titlepage}
 		% \begin{minipage}{1.6cm}
             \begin{center}
-			\includegraphics[width=0.2\textwidth]{Figs/logoUOH.pdf}
+			\includegraphics[width=0.2\textwidth]{figs/logoUOH.pdf}
    \end{center}
 		% \end{minipage}
 		% \begin{minipage}[t]{12cm}
@@ -272,29 +253,13 @@ Diciembre\fi, \number \year}
    		\vspace{1cm}
 			\MakeUppercase\@author
 
-		\vspace{1cm}
-		\if\@tesis\@empty\else
-			TESIS PARA OPTAR AL GRADO DE\\\MakeUppercase\@tesis
-			\if\@cotutela\@empty\else
-				\\\bigskip EN COTUTELA CON \MakeUppercase\@cotutela
-			\fi
-		\fi
-		\if\@memoria\@empty\else
-			\if\@tesis\@empty\else
-				\\\bigskip
-			\fi
-			 MEMORIA PARA OPTAR AL TÍTULO DE\\\MakeUppercase\@memoria
-		\fi
+
 
 		\vspace{2cm}
 			\foreach \x [count=\xi] in \@guia {
-				PROFESOR GUÍA\ifnum\xi>1 \ \xi \fi:\\ \MakeUppercase\x\\
+				Profesor de Cátedra\ifnum\xi>1 \ \xi \fi:\\ \MakeUppercase\x\\
 			}
 
-		\vspace{1cm}
-			\foreach \x [count=\xi] in \@coguia {
-				PROFESOR CO-GUÍA\ifnum\xi>1 \ \xi \fi:\\ \MakeUppercase\x\\
-			}
 
 	%	\vspace{1cm}
 	%		MIEMBROS DE LA COMISIÓN:\\
@@ -308,7 +273,6 @@ Diciembre\fi, \number \year}
 
 		\vfill
   \MakeUppercase\@universidad\\ 
-  \MakeUppercase\@facultad\\
   \MakeUppercase\@inst\\
   \MakeUppercase\@carrera\\
   \vspace{0.4cm}

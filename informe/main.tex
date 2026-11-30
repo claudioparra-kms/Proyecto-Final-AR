@@ -1,4 +1,4 @@
-\documentclass{tesisUOH}
+\documentclass{UOH}
 \usepackage{subfiles}
 \usepackage{fancyhdr}
 \usepackage{booktabs}
@@ -6,28 +6,20 @@
 \usepackage{tabularx}
 \usepackage{float}
 
-\author{Nombre Completo del Autor}
-\title{\textbf{Comparación Empírica entre Programación Dinámica y Métodos de Monte Carlo en un Entorno Estocástico de Supervivencia}}
+\author{Claudio Parra}
+\title{\textbf{Comparación Entre Métodos de Aprendizaje Reforzado en el Contexto de una Aventura de Texto}}
 
-% Ajustar según corresponda (memoria, tesis o informe de curso)
-\memoria{Ingeniero Civil en Computación}
-%\tesis{Magíster en Ciencias de la Ingeniería}
-
-\guia{Nombre Completo Profesor Guía}
-\comision{Nombre Integrante Uno, Nombre Integrante Dos}
+\guia{Matías Pastene}
 
 \begin{document}
 
-\frontmatter
-% (a) Portada
 \maketitle
 
-% (c) Resumen (Abstract)
+\frontmatter
 \begin{resumen}
-En este trabajo se aborda el problema de toma de decisiones secuenciales bajo incertidumbre mediante el diseño e implementación desde cero de un entorno discreto y estocástico de aventura textual denominado \textit{Escape de la Nave} (\texttt{SpaceshipEnv}), modelado formalmente como un Proceso de Decisión de Markov (MDP). Se comparan algoritmos basados en modelo (\textit{Value Iteration} y \textit{Policy Iteration}) frente a métodos libres de modelo basados en muestreo de trayectorias (\textit{Monte Carlo First-Visit} y \textit{Every-Visit} bajo esquemas de exploración $\varepsilon$-decay y $\varepsilon$-soft fija), evaluando su exactitud en el cálculo de la función de valor óptima, cobertura del espacio de estados, eficiencia computacional y tasa de supervivencia.
+En este trabajo se comparan diversos métodos de aprendizaje reforzado en un entorno de toma de decisiones secuenciales de aventura de texto, modelado formalmente como un Proceso de Decisión de Markov (MDP). Se comparan algoritmos basados en Programación Dinámica como (\textit{Value Iteration} y \textit{Policy Iteration}) frente a algoritmos probabilísticos (\textit{Monte Carlo First-Visit} y \textit{Every-Visit} bajo esquemas $\varepsilon$-decay y $\varepsilon$-soft fija), evaluando su exactitud en el cálculo de la función de valor óptima, cobertura del espacio de estados, eficiencia computacional y tasa de supervivencia dentro del contexto narrativo de la aventura.
 \end{resumen}
 
-% (b) Índice
 {
 \hypersetup{linkcolor=black}
 \tableofcontents
@@ -43,22 +35,17 @@ En este trabajo se aborda el problema de toma de decisiones secuenciales bajo in
 
 \mainmatter
 
-% (d) Estado del arte
+
 \subfile{cap1_estado_arte}
 
-% (e) Metodología
 \subfile{cap2_metodologia}
 
-% (f) Resultados
 \subfile{cap3_resultados}
 
-% (g) Discusión
 \subfile{cap4_discusion}
 
-% (h) Conclusión
-\subfile{conclu}
+\subfile{cap5_conclusion}
 
-% (i) Referencias
 \bibliographystyle{plain}
 \bibliography{bibliografia}
 
